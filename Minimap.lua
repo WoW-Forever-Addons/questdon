@@ -281,6 +281,7 @@ local function PinTooltip(self)
   else ns.PinCard(self, title, lines, hint, ns.PinCardKind(pin.group and pin.group[1] or pin)) end
   if ns.SetHoverTooltip then ns.SetHoverTooltip(self, PinTooltip) end -- (1.3.4) Shift redraws it
   if self.kind == "objective" then HoverDots(self) end
+  if ns.WalkHoverPin then ns.WalkHoverPin(pin, self.members) end -- (28.11.2026) a walking NPC's route only under the mouse
 end
 
 local function PinClick(self, button)
@@ -344,6 +345,7 @@ local function NewPin(parent)
     ns.PinCardHide(self)
     if ns.SetHoverTooltip then ns.SetHoverTooltip(nil) end
     if hoverQuests then HoverDots(nil) end
+    if ns.WalkHover then ns.WalkHover(nil) end
   end)
   b:SetScript("OnClick", ns.Guard("minimap click", PinClick))
   return b
@@ -504,6 +506,7 @@ ns.MinimapHoverDots = HoverDots -- (tests)
 function ns.MinimapHoverQuests(set) -- (20.10.) from the quest list: { [questID] = true } or nil
   hoverQuests = set
   for _, e in ipairs(entries) do if e.btn then e.btn:SetAlpha(Alpha(e.btn)) end end
+  if ns.WalkHover then ns.WalkHover(set) end -- (28.11.2026) the routes of this quest's NPCs
 end
 
 -- Hide every pin. The next update draws them again even when the player did

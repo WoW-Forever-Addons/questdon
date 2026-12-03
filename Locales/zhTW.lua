@@ -950,3 +950,10 @@ L["The quest giver stands in this dungeon."] = "任務給予者在這個地城�
 L["Right-click: hide this item (Options: Hidden quest items)"] = "右鍵：隱藏此物品（選項：已隱藏的任務物品）"
 L["Hidden quest items"] = "已隱藏的任務物品"
 L["Items that start a quest and that you hid with a right-click on their row in the quest list come back (row and button)."] = "你在任務清單中以右鍵點擊其列而隱藏的任務起始物品會重新出現（列與按鈕）。"
+-- (27.11.2026) what starts an item quest: item, droppers, object
+L["Starts at an object: %s"] = "由物件開始:%s"
+L["Starts with: %s"] = "由物品開始:%s"
+L["Dropped by: %s"] = "掉落自:%s"
+L["World drop: creatures %s"] = "世界掉落:怪物 %s"
+L["Found in: %s"] = "可在此找到:%s"
+L["(drop or object nearby)"] = "(掉落物或附近的物件)"

@@ -950,3 +950,10 @@ L["The quest giver stands in this dungeon."] = "Тот, кто дает зада
 L["Right-click: hide this item (Options: Hidden quest items)"] = "ПКМ: скрыть этот предмет (Настройки: Скрытые предметы заданий)"
 L["Hidden quest items"] = "Скрытые предметы заданий"
 L["Items that start a quest and that you hid with a right-click on their row in the quest list come back (row and button)."] = "Предметы, начинающие задание, которые вы скрыли правым щелчком по их строке в списке заданий, снова появятся (строка и кнопка)."
+-- (27.11.2026) what starts an item quest: item, droppers, object
+L["Starts at an object: %s"] = "Начинается у объекта: %s"
+L["Starts with: %s"] = "Начинается с предмета: %s"
+L["Dropped by: %s"] = "Добыча с: %s"
+L["World drop: creatures %s"] = "Добыча по всему миру: враги %s"
+L["Found in: %s"] = "Находится в: %s"
+L["(drop or object nearby)"] = "(добыча или объект поблизости)"

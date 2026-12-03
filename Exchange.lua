@@ -440,13 +440,70 @@ function ns.SharedEntry(key)
   return Decode(e)
 end
 
--- Make room: facts with fewer reporters go first, then (A5) quests this character's faction can never do, then the
+-- Make room: (27.11.2026) facts the shipped data or the data build knows already go first (KnownShared below), then
+-- facts with fewer reporters, then (A5) quests this character's faction can never do, then the
 -- oldest (by day). (A5) No sort of all facts: they are counted per rank, the ranks (a few hundred) sorted, and one more
 -- pass removes everything below the cut (and part of the cut's rank).
 local QUEST_KEYS = { S = true, G = true, T = true, I = true, O = true, F = true, K = true, A = true, X = true, N = true, R = true,
   Z = true }
+-- (27.11.2026, Daniel: the store sits at MAX_SHARED all the time, between two saves hundreds of facts went and new
+-- single reports were the first to go) The line one variant of a fact stands for, in the shape of /qd export, so
+-- ns.KnownLine can tell whether the shipped data or the data build (Known_Facts.lua) has it already; nil: cannot say.
+local function Coord(v) return v and ("%.1f"):format(v) or nil end
+local LINE_OF = {
+  S = function(k, v) local q = k:match("^S (%d+)$") if q and v.m and v.id then return ("S %s %d %s %s %d %s"):format(q, v.m, Coord(v.x), Coord(v.y), v.id, v.f or "-") end end,
+  G = function(k, v) local q = k:match("^G (%d+)$") if q and v.m and v.id then return ("G %s %d %s %s %d %s"):format(q, v.m, Coord(v.x), Coord(v.y), v.id, v.f or "-") end end,
+  T = function(k, v) local q = k:match("^T (%d+)$") if q and v.m and v.id then return ("T %s %d %s %s %d"):format(q, v.m, Coord(v.x), Coord(v.y), v.id) end end,
+  I = function(k, v) local q = k:match("^I (%d+)$") if q and v.v then return ("I %s %s -"):format(q, v.v) end end,
+  O = function(k, v) local q, i = k:match("^O (%d+) (%d+) ") if q and v.m then return ("O %s %s %d %s %s"):format(q, i, v.m, Coord(v.x), Coord(v.y)) end end,
+  F = function(k) local q, p = k:match("^F (%d+) (%d+)$") if q then return ("F %s %s 2"):format(q, p) end end,
+  K = function(k) local q, i, c, id = k:match("^K (%d+) (%d+) ([coi]) (%d+)$") if q then return ("K %s %s %s %s 1"):format(q, i, c, id) end end,
+  D = function(k) local it, c, id = k:match("^D (%d+) ([co]) (%d+)$") if it then return ("D %s %s %s 1 0 0.0 0.0"):format(it, c, id) end end,
+  A = function(k, v) local q = k:match("^A (%d+)$") if q and v.v then return ("A %s %s"):format(q, v.v) end end,
+  Z = function(k, v) local q = k:match("^Z (%d+)$") if q and v.v then return ("Z %s %s"):format(q, v.v) end end,
+  X = function(k) local q = k:match("^X (%d+)$") if q then return "X " .. q end end,
+  R = function(k) if k:match("^R %d+ %d+ %d %d+$") then return k end end,
+  E = function(k, v) local i, m = k:match("^E (%d+) (%d+)$") if i and v.x then return ("E %s %s %s %s"):format(i, m, Coord(v.x), Coord(v.y)) end end,
+  P = function(k, v) local n = k:match("^P (%d+) ") if n and v.m then return ("P %s %d %s %s"):format(n, v.m, Coord(v.x), Coord(v.y)) end end,
+  H = function(k, v)
+    local kind, s, id, item = k:match("^H ([hmsf]) ([oc%-])(%d+) (%d+) ")
+    if kind and v.m then return ("H %s %s %s %d %s %s %s 1"):format(kind, s, id, v.m, Coord(v.x), Coord(v.y), item) end
+  end,
+}
+-- true when every variant of the fact is known already: keeping it here adds nothing the data does not have
+local function KnownShared(key, e)
+  local known = ns.KnownLine
+  local f = type(key) == "string" and type(known) == "function" and LINE_OF[key:sub(1, 1)]
+  if not f then return false end
+  local any = false
+  local function One(v)
+    if type(v) ~= "table" then return true end
+    local ok, line = pcall(f, key, v)
+    if not ok or not line then return false end
+    local ok2, is = pcall(known, line)
+    any = true
+    return ok2 and is == true
+  end
+  if type(e) == "string" then
+    for vs in e:gmatch("|([^|]+)") do
+      if not One(DecodeVariant(vs, true)) then return false end
+    end
+  elseif type(e) == "table" then
+    for _, v in ipairs(type(e.v) == "table" and e.v or {}) do
+      if not One(v) then return false end
+    end
+  end
+  return any
+end
+ns.SharedKnown = KnownShared -- (tests)
+
 local function Rank(key, e, reach, sides)
   local best, t = 0, 0
+  if KnownShared(key, e) then
+    -- (27.11.2026) known facts go first, the oldest of them first
+    t = type(e) == "string" and tonumber(e:match("^(%d+)")) or type(e) == "table" and ns.Num(e.t) or 0
+    return math.floor(t / 86400) % 100000
+  end
   if type(e) == "string" then
     t = tonumber(e:match("^(%d+)")) or 0
     for n in e:gmatch("|(%d+),") do

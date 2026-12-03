@@ -1,5 +1,11 @@
 # Changes
 
+## 1.12.0
+
+- **Walking NPCs only when you need them:** the red dots of an NPC who walks a route now show on the world map and the minimap only for the quest the arrow leads to and for the quest under the mouse (a pin, an objective spot or a line of the quest list), no longer for every quest around you at once.
+- **Item quests explained:** the card of a quest that starts from an item names the item, up to three mobs that drop it with their level in the game's difficulty colour, or the world drop, chest or object it comes from. New text in all languages; restart the game once after updating.
+- **Shared quest data stays small:** when the shared data reaches its limit, Questdon now first drops entries the shipped data already knows, so new reports from other players are kept.
+
 ## 1.11.1
 
 - **"?" above guild members:** on the world map Questdon's "?" now lies above the game's "!" and above guild member pins, so a member standing on a turn-in no longer hides it.

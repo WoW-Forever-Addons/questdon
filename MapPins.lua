@@ -611,6 +611,49 @@ local AVAILABLE_SHORT = {
 }
 ns.AVAILABLE_SHORT = AVAILABLE_SHORT
 
+-- (27.11.2026, Daniel with the card of "Gleaming Crescent Necklace": "welches Item muss droppen und welche Mobs droppen
+-- das? Welches Level dann in der Schwierigkeitsfarbe ... als kleines Warnmal in Klammern davor ... an Blizzards
+-- Markierungen") What starts an item quest, in lines: "Starts with: <item>", "Dropped by: (31) Sharptalon", further
+-- droppers indented, "and 2 more"; a world drop as one level range; an object or chest by its name. The level in brackets
+-- in the difficulty colour of the game (ns.LevelColor: Kit.QuestDifficulty), a range by its highest level; unknown "(?)".
+-- Nothing known: the old line.
+local function LevelTag(lo, hi, elite)
+  if not lo then return "|cff737880(?)|r" end
+  local t = lo == hi and tostring(lo) or (lo .. "-" .. hi)
+  if elite then t = t .. " " .. L["Elite"] end
+  return ns.LevelColor(hi) .. "(" .. t .. ")|r"
+end
+function ns.ItemStartLines(questID)
+  local info = ns.ItemStartInfo and ns.ItemStartInfo(questID)
+  if not info then return { L["Starts from an item (drop or object nearby)"] } end
+  if info.kind == "o" then
+    return { L["Starts at an object: %s"]:format(info.name or L["unknown"]) }
+  end
+  -- the client's (localized) name; not cached yet: the data's English name, else "the quest item"
+  local name = (C_Item and ns.Value(C_Item.GetItemNameByID, info.id)) or ns.Value(GetItemInfo, info.id)
+  if type(name) ~= "string" or name == "" then name = info.name or ns.ItemName(info.id) end
+  local out = { L["Starts with: %s"]:format(name) }
+  if info.world then
+    local lo, hi = info.world[1], info.world[2]
+    out[#out + 1] = L["World drop: creatures %s"]:format(LevelTag(lo, hi))
+  end
+  -- a creature without any name (seen only in one's own loot, not cached): counted with "and n more", never "#id"
+  local more = info.more
+  for _, d in ipairs(info.drops) do
+    local npc = ns.LocalNpcName(d.id) or d.name
+    if npc then
+      local who = LevelTag(d.lo, d.hi, d.elite) .. " " .. npc
+      out[#out + 1] = #out == 1 and L["Dropped by: %s"]:format(who) or ("    " .. who)
+    else
+      more = more + 1
+    end
+  end
+  if more > 0 and #out > 1 and not info.world then out[#out + 1] = "    " .. L["and %d more"]:format(more) end
+  for _, o in ipairs(info.objects or {}) do out[#out + 1] = L["Found in: %s"]:format(o) end
+  if #out == 1 then out[1] = out[1] .. " " .. L["(drop or object nearby)"] end
+  return out
+end
+
 -- (1.17) Tooltip text of a quest start / turn-in pin (also used by the tests).
 function ns.QuestPinDescription(pin)
   local desc
@@ -649,7 +692,7 @@ function ns.QuestPinDescription(pin)
   local who = pin.kind ~= "turnin" and ns.PartyNamesText and ns.PartyNamesText(pin.questID) or {}
   if #who > 0 then Add("|cff99ccff" .. L["Your group has it: %s"]:format(table.concat(who, ", ")) .. "|r") end
   if pin.kind ~= "turnin" and ns.IsItemStartQuest(pin.questID) then
-    Add(L["Starts from an item (drop or object nearby)"])
+    for _, line in ipairs(ns.ItemStartLines(pin.questID)) do Add(line) end
   end
   if pin.kind ~= "turnin" then Add("|cff999999" .. SOURCE_TEXT[ns.StartSource(pin.questID)] .. "|r") end
   -- (1.24) who says it is available: the game, a quest giver or only the data
@@ -778,7 +821,7 @@ function ns.QuestPinTooltip(pin)
   local who = pin.kind ~= "turnin" and ns.PartyNamesText and ns.PartyNamesText(pin.questID) or {}
   if #who > 0 then KV(L["Your group has it"], table.concat(who, ", "), "good") end
   if pin.kind ~= "turnin" and ns.IsItemStartQuest(pin.questID) then
-    lines[#lines + 1] = L["Starts from an item (drop or object nearby)"]
+    for _, line in ipairs(ns.ItemStartLines(pin.questID)) do lines[#lines + 1] = line end
   end
   -- (1.1) levels at which the quest giver did not offer it (hidden after 3)
   local refused = pin.kind ~= "turnin" and ns.NotHereLevels and ns.NotHereLevels(pin.questID)
@@ -1722,8 +1765,9 @@ function Setup()
     -- (1.3.6) our own hover card (PinCard.lua)
     ns.PinCard(self, title, lines, hint, ns.PinCardKind(self.qdPin.group and self.qdPin.group[1] or self.qdPin))
     ns.SetHoverTooltip(self, self.OnMouseEnter) -- (1.3.4) Shift redraws it
+    if ns.WalkHoverPin then ns.WalkHoverPin(self.qdPin) end -- (28.11.2026) a walking NPC's route only under the mouse
   end)
-  function QuestPin:OnMouseLeave() ns.PinCardHide(self) ns.SetHoverTooltip(nil) end
+  function QuestPin:OnMouseLeave() ns.PinCardHide(self) ns.SetHoverTooltip(nil) if ns.WalkHover then ns.WalkHover(nil) end end
 
   -- Objective spawns: small coloured dots.
   local SQUARE, DOT, QUARTER = "Interface\\Buttons\\WHITE8X8", "Interface\\COMMON\\Indicator-Yellow", math.pi / 4
@@ -1828,6 +1872,7 @@ function Setup()
       for _, m in ipairs(self.pin.members or { self.pin }) do if m.questID then set[m.questID] = true end end
     end
     HoverWorldSet(set, map)
+    if ns.WalkHover then ns.WalkHover(set) end -- (28.11.2026) the routes of this quest's mobs
   end
   -- (20.10., Daniel) the mouse on a quest's row in the list: its marks on the world map and the minimap stay, the
   -- others step back. The row has no leave callback we may use, so a small frame watches the mouse until it is gone.

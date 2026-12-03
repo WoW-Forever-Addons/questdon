@@ -12,6 +12,10 @@ local _, ns = ...
 -- (31.10.2026, LEISTUNG_PRUEFUNG D17) the minimap's dots every 0.2 s (was 0.1 s), on the same frame as the way's dots
 -- and with the position read once for both (ns.MinimapDue, ns.MinimapView in Minimap.lua); placed again only when
 -- you, the minimap or the NPCs that matter changed.
+-- (28.11.2026, Daniel with a picture of Ironforge, Courier Hammerfall's route all around the city: "sehr viel ...
+-- nur beim drüber hovern mit der maus und beim auswählen der quest mit linksklick") a route is drawn only for the
+-- quest the arrow leads to (a clicked pin, the picked quest) and for the quests under the mouse (a pin on the world
+-- map or the minimap, a row of the quest list); the NPCs that matter are worked out as before, each with its quests.
 ---------------------------------------------------------------------------
 local SPACING = 12          -- yards between two dots
 local MAX_MAP_DOTS = 400    -- on the world map, all routes together
@@ -96,27 +100,32 @@ ns.WalkDots = RouteDots -- (tests)
 -- Which NPCs with a route on mapID matter now
 local function Relevant(mapID)
   local list = NpcsOnMap(mapID)
-  local out = {}
-  if not list then return out end
+  local out, quests = {}, {}
+  if not list then return out, quests end
   local want = {}
+  local function Want(npc, q)
+    local s = want[npc]
+    if not s then s = {} want[npc] = s end
+    if q then s[q] = true end
+  end
   -- the mobs of your open objectives
   for _, info in ipairs(ns.QuestLogEntries and ns.QuestLogEntries() or {}) do
     local q = info.questID
     if q and not (ns.IsQuestComplete and ns.IsQuestComplete(q)) and ns.OpenObjectiveCreatures then
-      for _, cr in ipairs(ns.OpenObjectiveCreatures(q)) do want[cr] = true end
+      for _, cr in ipairs(ns.OpenObjectiveCreatures(q)) do Want(cr, q) end
     end
   end
   -- quest givers of the quests on this map, turn-in NPCs of finished quests
   for _, p in ipairs(ns.PinsForMapBase and ns.PinsForMapBase(mapID) or {}) do
-    if p.kind == "turnin" and p.npcID then want[p.npcID] = true
+    if p.kind == "turnin" and p.npcID then Want(p.npcID, p.questID)
     elseif p.kind == "available" and p.questID and not p.dimmed then
-      for _, g in ipairs(ns.QuestGiverIDs(p.questID) or {}) do want[g] = true end
+      for _, g in ipairs(ns.QuestGiverIDs(p.questID) or {}) do Want(g, p.questID) end
     end
   end
   for _, npc in ipairs(list) do
-    if want[npc] and ns.WalkState(npc, mapID) ~= "doubtful" then out[#out + 1] = npc end
+    if want[npc] and ns.WalkState(npc, mapID) ~= "doubtful" then out[#out + 1] = npc quests[npc] = want[npc] end
   end
-  return out
+  return out, quests
 end
 
 -- (23.10., Daniel's /qd mem 20.10.: "walks" 23 KB a second at 8.7 calls) every quest log event (each kill, each loot)
@@ -136,10 +145,12 @@ local function RelevantNpcs(mapID)
   ns.MemCount("walks npcs new")
   local state, count = ns.QuestLogState()
   if not NpcsOnMap(mapID) then
-    r = { npcs = {}, sig = "", at = now, gen = gen, level = level, state = state, count = count }
+    r = { npcs = {}, quests = {}, sig = "", at = now, gen = gen, level = level, state = state, count = count }
   else
-    local npcs = ns.ScopeCall and ns.ScopeCall(Relevant, mapID) or Relevant(mapID)
-    r = { npcs = npcs, sig = table.concat(npcs, ","), at = now, gen = gen, level = level, state = state, count = count }
+    local npcs, quests
+    if ns.ScopeCall then npcs, quests = ns.ScopeCall(Relevant, mapID) else npcs, quests = Relevant(mapID) end
+    npcs = npcs or {}
+    r = { npcs = npcs, quests = quests or {}, sig = table.concat(npcs, ","), at = now, gen = gen, level = level, state = state, count = count }
   end
   relevant[mapID] = r
   return r
@@ -147,6 +158,34 @@ end
 ns.WalkNpcs = function(mapID) return Relevant(mapID) end -- (tests)
 ns.WalkRelevant = RelevantNpcs -- (tests)
 function ns.ForgetWalks() relevant = {} end
+
+-- (28.11.2026) Of the NPCs that matter, the ones drawn now: those of the arrow's quest and of the quests under the mouse.
+local hover, hoverGen = nil, 0 -- { [questID] = true } or nil; the counter goes up with every change
+local function ArrowQuest()
+  if ns.ArrowRuns and not ns.ArrowRuns() then return nil end
+  local t = ns.ArrowTarget and ns.ArrowTarget()
+  return type(t) == "table" and ns.Num(t.questID) or nil
+end
+local shownFor = {} -- [mapID] = { rel =, gen =, aq =, npcs = {}, sig = "" }
+local function ShownNpcs(mapID)
+  local rel = RelevantNpcs(mapID)
+  local aq = #rel.npcs > 0 and ArrowQuest() or nil
+  local c = shownFor[mapID]
+  if c and c.rel == rel and c.gen == hoverGen and c.aq == aq then return c end
+  local npcs = {}
+  for _, npc in ipairs(rel.npcs) do
+    local qs = rel.quests[npc]
+    local on = qs and aq and qs[aq] or false
+    if qs and not on and hover then
+      for q in pairs(hover) do if qs[q] then on = true break end end
+    end
+    if on then npcs[#npcs + 1] = npc end
+  end
+  c = { rel = rel, gen = hoverGen, aq = aq, npcs = npcs, sig = table.concat(npcs, ",") }
+  shownFor[mapID] = c
+  return c
+end
+ns.WalkShown = function(mapID) return ShownNpcs(mapID).npcs end -- (tests)
 
 ---------------------------------------------------------------------------
 -- (17.10., Daniel: "let the players confirm the routes") Where a walking NPC was seen: its nameplate within about 28
@@ -306,7 +345,7 @@ local function UpdateMinimap(fresh)
   local v = ns.MinimapView(fresh)
   local m = v.m
   if not (m and v.px) or not NpcsOnMap(m) then HideFrom(1) placed.r = nil return end
-  local rel = RelevantNpcs(m)
+  local rel = ShownNpcs(m)
   local npcs = rel.npcs
   if #npcs == 0 then HideFrom(1) placed.r = nil return end
   ns.MinimapGeometry(v)
@@ -408,7 +447,7 @@ local function SetupMap()
     self:RemoveAllData()
     mapSig, mapSigNpcs = nil, nil
     if not (Enabled() and mapID and NpcsOnMap(mapID)) then return end
-    local r = RelevantNpcs(mapID)
+    local r = ShownNpcs(mapID)
     local n = 0
     -- (17.10., Daniel's screenshot of Holland near Brill: a thick red line, not dots) a dot every 12 yards is about
     -- 2 px on a zone map: keep a dot only MAP_GAP canvas units away from every dot kept on that route, which also
@@ -443,13 +482,31 @@ local function TickMap()
   if not (provider and provider:GetMap() and WorldMapFrame:IsShown()) then return end
   local mapID = ns.Num(provider:GetMap():GetMapID())
   local on = Enabled() and mapID and NpcsOnMap(mapID) and true or false
-  local wantMap, wantNpcs = on and mapID or nil, on and RelevantNpcs(mapID).sig or nil
+  local wantMap, wantNpcs = on and mapID or nil, on and ShownNpcs(mapID).sig or nil
   if wantMap ~= mapSig or wantNpcs ~= mapSigNpcs then provider:RefreshAllData() end
 end
 ns.WalkMapState = function() return provider and "ready" or (setupFailed and "failed" or "waiting") end -- (/qd diag, tests)
 ns.WalkTickMap = TickMap -- (tests)
+-- The quests under the mouse: set { [questID] = true } or nil (the mouse left). The world map follows at once,
+-- the minimap with its next look (0.2 s).
+function ns.WalkHover(set)
+  if set == nil and hover == nil then return end
+  hover, hoverGen = set, hoverGen + 1
+  if provider and Enabled() then ns.SafeCall("walks map", TickMap) end -- (no provider yet: the ticker makes it)
+end
+-- a pin under the mouse (a marker of several quests: all of them), or the members of a bundle of dots
+function ns.WalkHoverPin(pin, members)
+  local set = {}
+  local function Add(p) if type(p) == "table" and p.questID then set[p.questID] = true end end
+  for _, m in ipairs(type(members) == "table" and members or {}) do Add(m) end
+  if type(pin) == "table" then
+    Add(pin)
+    for _, m in ipairs(type(pin.group) == "table" and pin.group or {}) do Add(m) end
+  end
+  ns.WalkHover(next(set) and set or nil)
+end
 function ns.RefreshWalks()
-  relevant = {}
+  relevant, shownFor = {}, {}
   if provider and provider:GetMap() then provider:RefreshAllData() end
   ns.SafeCall("walks", UpdateMinimap, true)
 end

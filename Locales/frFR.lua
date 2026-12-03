@@ -950,3 +950,10 @@ L["The quest giver stands in this dungeon."] = "Le donneur de quête se trouve d
 L["Right-click: hide this item (Options: Hidden quest items)"] = "Clic droit : masquer cet objet (Options : Objets de quête masqués)"
 L["Hidden quest items"] = "Objets de quête masqués"
 L["Items that start a quest and that you hid with a right-click on their row in the quest list come back (row and button)."] = "Les objets qui lancent une quête et que vous avez masqués d'un clic droit sur leur ligne de la liste de quêtes reviennent (ligne et bouton)."
+-- (27.11.2026) what starts an item quest: item, droppers, object
+L["Starts at an object: %s"] = "Commence sur un objet : %s"
+L["Starts with: %s"] = "Commence avec : %s"
+L["Dropped by: %s"] = "Butin de : %s"
+L["World drop: creatures %s"] = "Butin mondial : ennemis %s"
+L["Found in: %s"] = "Se trouve dans : %s"
+L["(drop or object nearby)"] = "(butin ou objet à proximité)"

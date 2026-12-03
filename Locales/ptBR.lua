@@ -916,3 +916,10 @@ L["The quest giver stands in this dungeon."] = "O recrutador fica nesta masmorra
 L["Right-click: hide this item (Options: Hidden quest items)"] = "Clique direito: ocultar este item (Opções: Itens de missão ocultos)"
 L["Hidden quest items"] = "Itens de missão ocultos"
 L["Items that start a quest and that you hid with a right-click on their row in the quest list come back (row and button)."] = "Itens que iniciam uma missão e que você ocultou com clique direito na linha deles na lista de missões voltam (linha e botão)."
+-- (27.11.2026) what starts an item quest: item, droppers, object
+L["Starts at an object: %s"] = "Começa em um objeto: %s"
+L["Starts with: %s"] = "Começa com: %s"
+L["Dropped by: %s"] = "Saque de: %s"
+L["World drop: creatures %s"] = "Saque mundial: inimigos %s"
+L["Found in: %s"] = "Encontrado em: %s"
+L["(drop or object nearby)"] = "(saque ou objeto próximo)"

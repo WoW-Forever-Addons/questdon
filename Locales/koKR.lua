@@ -950,3 +950,10 @@ L["The quest giver stands in this dungeon."] = "퀘스트 NPC가 이 던전 안�
 L["Right-click: hide this item (Options: Hidden quest items)"] = "오른쪽 클릭: 이 아이템 숨기기 (설정: 숨긴 퀘스트 아이템)"
 L["Hidden quest items"] = "숨긴 퀘스트 아이템"
 L["Items that start a quest and that you hid with a right-click on their row in the quest list come back (row and button)."] = "퀘스트 목록에서 줄을 오른쪽 클릭해 숨긴, 퀘스트를 시작하는 아이템이 다시 표시됩니다 (줄과 버튼)."
+-- (27.11.2026) what starts an item quest: item, droppers, object
+L["Starts at an object: %s"] = "오브젝트에서 시작: %s"
+L["Starts with: %s"] = "시작 아이템: %s"
+L["Dropped by: %s"] = "전리품 획득처: %s"
+L["World drop: creatures %s"] = "월드 드롭: 몬스터 %s"
+L["Found in: %s"] = "들어 있는 곳: %s"
+L["(drop or object nearby)"] = "(근처의 전리품 또는 오브젝트)"
