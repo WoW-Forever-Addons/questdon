@@ -122,6 +122,10 @@ frame:SetScript("OnEvent", function(_, event, ...)
       -- (1.3.7, Daniel 13.10.: "by default the compass in the list and the arrow off") once: with the list and its
       -- compass on, the separate arrow window goes off (switch it on again for both at once)
       -- (1.3.8, Daniel 13.10.: "the old window can go completely") its lines are at the bottom of the quest list now
+      -- (05.12.2026, Daniel: "schalte die rare geschichte standartweise aus") once for everybody; who wants them switches them on
+      if not QuestdonDB.rarePinsOffV1 then
+        QuestdonDB.rarePins, QuestdonDB.rarePinsOffV1 = false, true
+      end
       if not QuestdonDB.arrowV137 then
         -- (Questdon review 5) not when the list was closed: then the arrow is the only way shown
         if QuestdonDB.tracker ~= false and QuestdonDB.trackerCompass ~= false and QuestdonDB.trackerShown ~= false then QuestdonDB.arrow = false end

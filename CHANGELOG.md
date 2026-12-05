@@ -1,5 +1,12 @@
 # Changes
 
+## 1.13.0
+
+- **Drop rates of quest items:** the map cards of quest objectives and item quests now show how often a mob drops the quest item, measured by WoW Forever players on ForeverDB.net. A rate from fewer than 50 looted mobs is a hint only and shown grey with a "~".
+- **Rare mobs on the zone maps (WoW Forever, off by default):** switch "Rares on the map" on in the options. One symbol per rare on its usual spawn point; mouse over it for its level, respawn time and loot with the drop chance, and its other spawn points show faintly on the map. Click it and the arrow leads you there. Data from ForeverDB.net; needs DonData 1.8.0.
+- **Tidier map cards:** loot is listed with its icon, the name on one line and the chance on the right.
+- New text in all languages; restart the game once after updating.
+
 ## 1.12.1
 
 - **No automatic turn-in that costs gold:** quests that take gold when you hand them in (the Paladin's epic mount, 150 gold) are now always left to you, also when the server takes the gold without showing it as required money.

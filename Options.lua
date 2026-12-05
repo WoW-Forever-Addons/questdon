@@ -4,6 +4,7 @@ local L = ns.L
 local category
 
 local function RefreshPins() if ns.RefreshPins then ns.RefreshPins() end end
+local function RefreshRares() if ns.RefreshRarePins then ns.RefreshRarePins() end end
 local function RefreshTargetButton() if ns.RefreshTargetButton then ns.RefreshTargetButton() end end
 local function SyncWaypoint() if ns.SyncWaypoint then ns.SyncWaypoint() end end
 local function RefreshItemButton() if ns.RefreshItemButton then ns.RefreshItemButton() end end
@@ -63,6 +64,10 @@ local PAGES = {
     -- (30.10.2026, Daniel 27.10.) inns, auction houses, flight masters and banks
     { header = "Towns" },
     { key = "servicePins", name = "Inns, auction houses, flight masters and banks on the map", tip = "Their symbols on the world map, for your faction and the neutral towns. Mouse over: what it is. Click: the arrow leads you there.", onChange = function() if ns.RefreshServicePins then ns.RefreshServicePins() end end },
+    -- (03.12.2026, Daniel chose the four new ForeverDB sources) RarePins.lua: rares on the map (05.12.2026, Daniel: no
+    -- herb and ore nodes for now, "Bisher sammeln wir ja nur daten")
+    { header = "Rares" },
+    { key = "rarePins", name = "Rares on the map", tip = "Rare mobs on the world map. Mouse over: level, respawn time and loot with its chance. Places seen in WoW Forever where known, else Classic's. Click: the arrow leads you there. Data from ForeverDB.net.", onChange = RefreshRares },
     { header = "Learning" },
     { key = "learnQuests", name = "Learn quest locations", tip = "Remembers where you accept and turn in quests and where your objective counters went up (account wide), so your other characters see them on the map too." },
     { key = "shareLearned", name = "Share learned data with guild and group", tip = "Sends what you learned and the data does not have yet (only numbers: quest, NPC, map and item numbers, coordinates) to Questdon players in your guild and group. What two or more players reported is used by everyone, also when this is off.", parent = "learnQuests" },

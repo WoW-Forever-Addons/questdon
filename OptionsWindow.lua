@@ -27,7 +27,8 @@ local TABS = {
     -- (28.10.2026, Daniel: "die Optionen einfach teilweise zu viel ... Sollten wir einfach Sachen vorgeben") 89 switches
     -- down to 52, the hidden ones from 54 to 29; what we decide as developers is in ns.FIXED_OPTIONS (Options.lua)
     -- (10.11.2026, Daniel: the whole proposal) 25 main switches down to 18, 56 controls down to 47
-    main = { "availablePins", "objectivePins", "learnPins", "minimapPins", "servicePins" },
+    -- (03.12.2026) rares on the map (RarePins.lua) up front (05.12.2026, Daniel: no herb and ore nodes for now)
+    main = { "availablePins", "objectivePins", "learnPins", "minimapPins", "servicePins", "rarePins" },
     more = { "showLowLevel", "objectivePinsTrackedOnly", "hideGamePOIs", "dungeonPins",
       "nameplateIcons", "minimapTrackedOnly", "minimapButton" } },
   { key = "list", title = "Quest list and arrow", pic = "opt_list",

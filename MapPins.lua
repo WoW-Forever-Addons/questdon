@@ -623,6 +623,54 @@ local function LevelTag(lo, hi, elite)
   if elite then t = t .. " " .. L["Elite"] end
   return ns.LevelColor(hi) .. "(" .. t .. ")|r"
 end
+-- (03.12.2026, Daniel chose ForeverDB's drop rates of quest items) The chance ForeverDB players measured (DonData
+-- ns.ItemDropRates: looted corpses, a quest item counted for players who needed it): "37 %". Fewer than RATE_SURE
+-- corpses: "~37 %" in grey. A usual quest drop (30 to 40 %) is known to about +-13 points (95 %) from 50 corpses, to
+-- +-17 from 30 and +-21 from 20 (ForeverDB's least): below 50 the number is a hint, not a measure (398 of 1093 pairs).
+local RATE_SURE, RATE_GREY = 50, "|cff8c8c8c"
+local ratesShown = 0 -- counts the rates written, so a card knows whether to name the source (RateSource)
+local function RateText(chance, corpses)
+  chance = ns.Num(chance)
+  if not chance then return nil end
+  ratesShown = ratesShown + 1
+  local t = L["%d%%"]:format(math.max(1, math.floor(chance + 0.5)))
+  if (ns.Num(corpses) or 0) < RATE_SURE then return RATE_GREY .. "~" .. t .. "|r" end
+  return t
+end
+ns.DropRateText = RateText -- (tests)
+-- "Drop chance: 37 %" for an item objective. One creature (the dot's, named false): its chance without its name, nil
+-- when ForeverDB has none for it. Several, or named (a bundle, a quest giver's card): names and chances of the measured
+-- ones among them, likeliest first, at most RATE_NAMES; none of them measured: the droppers ForeverDB measured instead.
+local RATE_NAMES = 3
+local function DropLine(item, creatures, named)
+  local rates = item and ns.ItemDropRates and ns.ItemDropRates(item)
+  if not rates or #rates == 0 then return nil end
+  local want, n = {}, 0
+  for _, c in ipairs(creatures or {}) do
+    c = ns.Num(c)
+    if c and not want[c] then want[c] = true n = n + 1 end
+  end
+  if n == 1 and not named then
+    for _, r in ipairs(rates) do
+      if want[r.id] then return L["Drop chance: %s"]:format(RateText(r.chance, r.corpses)) end
+    end
+    return nil
+  end
+  local function Collect(filter)
+    local parts = {}
+    for _, r in ipairs(rates) do
+      if #parts >= RATE_NAMES then break end
+      local npc = (not filter or want[r.id]) and ns.LocalNpcName(r.id)
+      if npc then parts[#parts + 1] = npc .. " " .. RateText(r.chance, r.corpses) end
+    end
+    return parts
+  end
+  local parts = n > 0 and Collect(true) or {}
+  if #parts == 0 then parts = Collect(false) end
+  if #parts == 0 then return nil end
+  return L["Drop chance: %s"]:format(table.concat(parts, ", "))
+end
+ns.ObjectiveDropLine = DropLine -- (tests)
 function ns.ItemStartLines(questID)
   local info = ns.ItemStartInfo and ns.ItemStartInfo(questID)
   if not info then return { L["Starts from an item (drop or object nearby)"] } end
@@ -643,6 +691,8 @@ function ns.ItemStartLines(questID)
     local npc = ns.LocalNpcName(d.id) or d.name
     if npc then
       local who = LevelTag(d.lo, d.hi, d.elite) .. " " .. npc
+      local rate = ns.ItemDropRate and RateText(ns.ItemDropRate(info.id, d.id)) -- (03.12.2026) ForeverDB's measure
+      if rate then who = who .. " " .. rate end
       out[#out + 1] = #out == 1 and L["Dropped by: %s"]:format(who) or ("    " .. who)
     else
       more = more + 1
@@ -711,6 +761,12 @@ end
 -- (1.3.4) One short grey line; Shift shows the details (where the data comes from).
 local function Details() return ns.True(ns.Value(IsShiftKeyDown)) end
 ns.TooltipDetails = Details
+-- (03.12.2026) with Shift, under a card that shows drop chances: where they come from and what "~" means
+local function RateSource(before, lines)
+  if ratesShown > before and Details() then
+    lines[#lines + 1] = "|cff737880" .. L["Drop chances: measured by ForeverDB players (foreverdb.net), ~ fewer than %d corpses"]:format(RATE_SURE) .. "|r"
+  end
+end
 function ns.QuestPinHint(pin)
   -- (review 7) a giver's marker with a turn-in in it (kind "turnin") still has quests to report
   local offers = pin and pin.kind ~= "turnin"
@@ -797,6 +853,7 @@ function ns.QuestPinTooltip(pin)
   end
   -- (23.11.2026, Daniel: objective pins and quest givers alike) what the quest asks you to kill or collect, with
   -- picture and the creatures' level
+  local rates0 = ratesShown
   if pin.kind ~= "turnin" and ns.GiverObjectiveEntries then
     for _, e in ipairs(ns.GiverObjectiveEntries(pin.questID)) do lines[#lines + 1] = e end
   end
@@ -823,6 +880,7 @@ function ns.QuestPinTooltip(pin)
   if pin.kind ~= "turnin" and ns.IsItemStartQuest(pin.questID) then
     for _, line in ipairs(ns.ItemStartLines(pin.questID)) do lines[#lines + 1] = line end
   end
+  RateSource(rates0, lines)
   -- (1.1) levels at which the quest giver did not offer it (hidden after 3)
   local refused = pin.kind ~= "turnin" and ns.NotHereLevels and ns.NotHereLevels(pin.questID)
   if refused then KV(L["Not offered at"], ns.NotHereLevelText(refused), "textHint") end
@@ -940,8 +998,9 @@ local function Counts(text)
 end
 ns.ObjectiveCounts = Counts -- (tests)
 
--- One objective as an entry. creatures: the ids seen for it here (may be empty).
-local function ObjectiveEntry(questID, index, text, creatures)
+-- One objective as an entry. creatures: the ids seen for it here (may be empty). named: a drop chance names its
+-- creature even when there is one (a quest giver's card, not a dot standing on that creature's spot).
+local function ObjectiveEntry(questID, index, text, creatures, named)
   local o = ns.ATT_OBJECTIVES and ns.ATT_OBJECTIVES[questID]
   o = o and index and o[index]
   local items = type(o) == "table" and o[2]
@@ -957,20 +1016,31 @@ local function ObjectiveEntry(questID, index, text, creatures)
     name = item and ns.ItemName(item) or (first and ns.LocalNpcName(first)) or "?"
   end
   local r, g, b = QuestColor(questID)
+  -- (03.12.2026) an item still to collect: the drop chance ForeverDB measured (AddEntry puts it under the entry)
+  local drop = item and not (need and have and have >= need) and DropLine(item, creatures, named) or nil
   return { entry = true, name = name, right = MobLevelText(lo, hi, elite), rightColor = hi and LevelRGB(hi) or nil, pic = pic,
-    bar = need and { have or 0, need } or nil, barColor = { r, g, b } }
+    bar = need and { have or 0, need } or nil, barColor = { r, g, b }, dropLine = drop }
+end
+
+-- An objective entry into a card's lines; its drop chance as the entry's short line (PinCard: only without a progress
+-- bar), else as a line of its own below it.
+local function AddEntry(lines, e)
+  lines[#lines + 1] = e
+  if not e.dropLine then return end
+  if e.bar then lines[#lines + 1] = { "    " .. e.dropLine } else e.sub = e.dropLine end
 end
 
 -- Objective dot tooltip: the quest in its level colour, the objective as an entry, what to use here.
 function ns.ObjectivePinTooltip(pin)
   pin = pin or {}
-  local lines = {}
+  local lines, rates0 = {}, ratesShown
   if pin.text or pin.creature then
-    lines[#lines + 1] = ObjectiveEntry(pin.questID, pin.index, pin.text, pin.creature and { pin.creature } or nil)
+    AddEntry(lines, ObjectiveEntry(pin.questID, pin.index, pin.text, pin.creature and { pin.creature } or nil))
   end
   if pin.needsItem then
     lines[#lines + 1] = { L[pin.dimmed and "Use %s here. First get it." or "Get %s here."]:format(ns.ItemName(pin.needsItem)) }
   end
+  RateSource(rates0, lines)
   -- (1.2) no rewards here any more: the dot says what to do, the rewards are in the quest log
   return ns.LevelTitle(pin.questID), lines, L["Click: point the arrow here"]
 end
@@ -993,17 +1063,18 @@ function ns.ObjectiveBundleTooltip(pins)
     if p.needsItem then o.needsItem, o.dimmed = p.needsItem, p.dimmed end
   end
   table.sort(quests, function(a, b) return a.questID < b.questID end)
-  local lines = {}
+  local lines, rates0 = {}, ratesShown
   for qi, e in ipairs(quests) do
     if qi > 1 then lines[#lines + 1] = { header = Swatch(e.questID) .. ns.ColoredLevelTitle(e.questID) } end
     table.sort(e.order, function(a, b) return (tonumber(a.index) or 0) < (tonumber(b.index) or 0) end)
     for _, o in ipairs(e.order) do
-      lines[#lines + 1] = ObjectiveEntry(e.questID, o.index, o.text, o.creatures)
+      AddEntry(lines, ObjectiveEntry(e.questID, o.index, o.text, o.creatures))
       if o.needsItem then
         lines[#lines + 1] = { L[o.dimmed and "Use %s here. First get it." or "Get %s here."]:format(ns.ItemName(o.needsItem)) }
       end
     end
   end
+  RateSource(rates0, lines)
   return ns.LevelTitle(quests[1].questID), lines, L["Click: point the arrow here"]
 end
 
@@ -1027,8 +1098,9 @@ function ns.GiverObjectiveEntries(questID)
     end
     local name = item and ns.ItemName(item) or (creatures[1] and ns.LocalNpcName(creatures[1]))
     if name and name ~= "" then
-      local e = ObjectiveEntry(questID, i, nil, creatures)
+      local e = ObjectiveEntry(questID, i, nil, creatures, true)
       e.name, e.bar = name, nil
+      e.sub = e.dropLine -- (03.12.2026) no bar here: the drop chance as the entry's short line
       out[#out + 1] = e
     end
   end

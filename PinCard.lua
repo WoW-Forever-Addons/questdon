@@ -326,6 +326,25 @@ local function LayoutEntry(f, r, l, left, y, avail, P, S)
   return math.max(PIC + 1, h1 + h2) + GAP
 end
 
+---------------------------------------------------------------------------
+-- (05.12.2026, Daniel with the rare card: "sieht jetzt nicht ganz so gut aus", the loot names wrapped in the narrow
+-- label column, the chances floated in the middle) An item row: a small icon, the name on one line and the value
+-- right-aligned at the card's edge. Lines give it as { item = true, name, right, icon }.
+---------------------------------------------------------------------------
+local ITEM_ICON, ITEM_GAP = 14, 5
+local function ItemRow(f, r)
+  if r.itemIcon then return end
+  r.itemIcon = f:CreateTexture(nil, "ARTWORK")
+  r.itemIcon:SetSize(ITEM_ICON, ITEM_ICON)
+  Call(r.itemIcon, "SetTexCoord", 0.08, 0.92, 0.08, 0.92)
+  r.itemRight = Font(f, "GameFontHighlightSmall")
+  Call(r.itemRight, "SetJustifyH", "RIGHT")
+  Call(r.itemRight, "SetWordWrap", false)
+end
+local function HideItem(r)
+  if r.itemIcon then r.itemIcon:Hide() r.itemRight:Hide() end
+end
+
 -- The title as the builders make it: an optional texture escape (dungeon icon, dot swatch), an optional level
 -- tag "|cffxxxxxx[6]|r " and the title. -> badge text, badge colour (r, g, b) or nil, title
 local function SplitTitle(title)
@@ -363,7 +382,15 @@ function ns.PinCard(owner, title, lines, hint, kind, color, atlas)
   local x = PAD_X + STRIPE + 2
   f.icon:Hide() f.dot:Hide()
   local lead = 0
-  if atlas and f.icon.SetAtlas and pcall(f.icon.SetAtlas, f.icon, atlas, false) then
+  Call(f.icon, "SetTexCoord", 0, 1, 0, 1)
+  if type(atlas) == "string" and atlas:find("\\", 1, true) and f.icon:SetTexture(atlas) ~= false then
+    -- (05.12.2026) a texture file instead of an atlas (the rares' dragon head), cut like the game's icons
+    Call(f.icon, "SetTexCoord", 0.08, 0.92, 0.08, 0.92)
+    f.icon:SetAlpha(1)
+    f.icon:Show()
+    f.lead = atlas
+    lead = ICON + 5
+  elseif atlas and f.icon.SetAtlas and pcall(f.icon.SetAtlas, f.icon, atlas, false) then
     f.icon:SetAlpha(1)
     f.icon:Show()
     f.lead = atlas
@@ -400,6 +427,7 @@ function ns.PinCard(owner, title, lines, hint, kind, color, atlas)
       if #list >= MAX_LINES then break end
       if type(l) == "table" then
         if l.entry then list[#list + 1] = l -- (23.11.2026) picture, name, level; progress bar or a short line
+        elseif l.item then list[#list + 1] = l -- (05.12.2026) icon, name, value on the right
         elseif l.header ~= nil then list[#list + 1] = { header = tostring(l.header) }
         elseif l[2] ~= nil then
           local c = l[3]
@@ -433,6 +461,11 @@ function ns.PinCard(owner, title, lines, hint, kind, color, atlas)
       if l.sub then r.sub:SetText(l.sub) w = math.max(w, PIC + PIC_GAP + Width(r.sub, l.sub)) end
       if l.bar then w = math.max(w, PIC + PIC_GAP + BAR_MIN + 6 + Width(r.barText, BarText(l.bar))) end
       inner = math.max(inner, w)
+    elseif l.item then
+      ItemRow(f, r)
+      r.value:SetText(l.name or "")
+      r.itemRight:SetText(l.right or "")
+      inner = math.max(inner, ITEM_ICON + ITEM_GAP + Width(r.value, l.name) + (l.right and (12 + Width(r.itemRight, l.right)) or 0))
     elseif l.label then
       r.value:SetText(l.value)
       inner = math.max(inner, labelW + 10 + Width(r.value, l.value))
@@ -483,7 +516,32 @@ function ns.PinCard(owner, title, lines, hint, kind, color, atlas)
     local r = Row(f, i)
     r.label:ClearAllPoints() r.value:ClearAllPoints()
     if r.right then HideEntry(r) end
-    if l.entry then
+    HideItem(r)
+    if l.item then
+      r.label:Hide()
+      local rw = 0
+      if l.right then
+        r.itemRight:SetText(l.right)
+        SetColor(r.itemRight, S)
+        rw = Width(r.itemRight, l.right)
+        r.itemRight:ClearAllPoints()
+        r.itemRight:SetPoint("TOPRIGHT", f, "TOPLEFT", left + avail, y)
+        r.itemRight:SetWidth(rw + 2)
+        r.itemRight:Show()
+      end
+      local tex = l.icon and r.itemIcon:SetTexture(l.icon) ~= false
+      if not tex then r.itemIcon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark") end
+      r.itemIcon:ClearAllPoints()
+      r.itemIcon:SetPoint("TOPLEFT", f, "TOPLEFT", left, y + 1)
+      r.itemIcon:Show()
+      local nw = math.max(20, avail - ITEM_ICON - ITEM_GAP - (rw > 0 and rw + 12 or 0))
+      SetColor(r.value, P)
+      r.value:SetWidth(nw)
+      r.value:SetPoint("TOPLEFT", f, "TOPLEFT", left + ITEM_ICON + ITEM_GAP, y)
+      r.value:Show()
+      y = y - math.max(ITEM_ICON, Height(r.value, l.name, nw)) - GAP
+      shownRows[#shownRows + 1] = { kind = "item", left = l.name, right = l.right, icon = l.icon, r = P[1], g = P[2], b = P[3] }
+    elseif l.entry then
       r.label:Hide()
       if i > 1 then y = y - 3 end
       y = y - LayoutEntry(f, r, l, left, y, avail, P, S)
@@ -516,6 +574,7 @@ function ns.PinCard(owner, title, lines, hint, kind, color, atlas)
   for i = #list + 1, #f.rows do
     f.rows[i].label:Hide() f.rows[i].value:Hide()
     if f.rows[i].right then HideEntry(f.rows[i]) end
+    HideItem(f.rows[i])
   end
   if hint then
     y = y - (#list > 0 and 3 or 6)
