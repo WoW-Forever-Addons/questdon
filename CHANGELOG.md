@@ -1,5 +1,9 @@
 # Changes
 
+## 1.12.1
+
+- **No automatic turn-in that costs gold:** quests that take gold when you hand them in (the Paladin's epic mount, 150 gold) are now always left to you, also when the server takes the gold without showing it as required money.
+
 ## 1.12.0
 
 - **Walking NPCs only when you need them:** the red dots of an NPC who walks a route now show on the world map and the minimap only for the quest the arrow leads to and for the quest under the mouse (a pin, an objective spot or a line of the quest list), no longer for every quest around you at once.

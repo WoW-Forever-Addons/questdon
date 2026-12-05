@@ -130,8 +130,17 @@ end)
 -- away, or the player clicked on in the progress dialog): the cost the dialog shows, the one the quest log has,
 -- or one seen in the progress dialog of the quest; a cost that cannot be read counts as a cost
 local costSeen = {}
+-- (05.12.2026, Daniel: "pala mount epic quest wurden direkt 150g abgegeben") the server may take the gold as a
+-- negative reward instead of showing it as required money: quests with a gold cost in All The Things' Forever data
+-- (tools/gold_cost_quests.py prints this line) and a negative reward count as costing gold too
+local GOLD_COST = { [2948] = true, [2950] = true, [3644] = true, [3645] = true, [3646] = true, [3647] = true, [4463] = true, [4481] = true, [4482] = true, [4483] = true, [4484] = true, [5063] = true, [5067] = true, [5068] = true, [5464] = true, [7637] = true, [7642] = true, [7645] = true, [8763] = true, [8799] = true, [8921] = true, [9078] = true, [9079] = true, [9080] = true, [9081] = true, [9083] = true, [9084] = true, [9121] = true, [9122] = true, [9211] = true, [9213] = true, [9232] = true, [9234] = true, [9235] = true, [9236] = true, [9237] = true, [9238] = true, [9239] = true, [9240] = true, [9241] = true, [9242] = true, [9243] = true, [9244] = true, [9245] = true, [9246] = true, [84150] = true, [84160] = true, [84208] = true, [97175] = true, [97179] = true, [97186] = true, [97411] = true, [97414] = true, [97447] = true }
 function ns.QuestCostsGold(questID, progress)
   questID = ns.Num(questID)
+  if questID and GOLD_COST[questID] then return true end
+  if GetRewardMoney then
+    local reward = ns.Num(ns.Value(GetRewardMoney))
+    if reward and reward < 0 then return true end
+  end
   if GetQuestMoneyToGet then
     local money = ns.Num(ns.Value(GetQuestMoneyToGet))
     -- the progress dialog's cost is the quest's cost (the reward dialog may read 0)
