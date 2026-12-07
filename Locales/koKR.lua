@@ -5,6 +5,8 @@ local L = ns.L
 -- general
 L["Auto accept quests"] = "퀘스트 자동 수락"
 L["Accepts offered quests and escort confirmations. Hold Shift to pause."] = "NPC가 제공하는 퀘스트와 호위 퀘스트 참여 확인을 자동으로 수락합니다. Shift 키를 누르고 있으면 일시 중지됩니다."
+L["Skip low level quests"] = "낮은 레벨 퀘스트 건너뛰기"
+L["Leaves grey quests (far below your level) to you, so a vendor or trainer with an old quest still opens its normal dialog."] = "회색 퀘스트(레벨보다 훨씬 낮은 퀘스트)는 직접 수락하도록 남겨 둡니다. 오래된 퀘스트가 있는 상인이나 기술 전문가도 평소 대화창이 열립니다."
 L["Auto turn in quests"] = "퀘스트 자동 완료"
 L["Turns in completed quests. Quests with several reward choices or a gold cost, and repeatable quests, are left to you."] = "목표를 달성한 퀘스트를 자동으로 완료합니다. 선택할 보상이 여러 개이거나 골드가 드는 퀘스트와 반복 퀘스트는 직접 완료해야 합니다."
 L["Rewards"] = "보상"

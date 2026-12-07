@@ -5,6 +5,8 @@ local L = ns.L
 -- 基本
 L["Auto accept quests"] = "自動接受任務"
 L["Accepts offered quests and escort confirmations. Hold Shift to pause."] = "自動接受提供給你的任務，以及護送任務的確認。按住 Shift 可暫停。"
+L["Skip low level quests"] = "略過低等級任務"
+L["Leaves grey quests (far below your level) to you, so a vendor or trainer with an old quest still opens its normal dialog."] = "灰色任務（遠低於你的等級）留給你自己決定，讓有舊任務的商人或訓練師照常開啟一般對話視窗。"
 L["Auto turn in quests"] = "自動回報任務"
 L["Turns in completed quests. Quests with several reward choices or a gold cost, and repeatable quests, are left to you."] = "自動回報已完成的任務。有多個獎勵可選、需要支付金幣的任務，以及可重複任務，則由你自己處理。"
 L["Rewards"] = "獎勵"

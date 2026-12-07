@@ -1,4 +1,4 @@
-local Kit = LibStub("DonCore-1.0"):NewModule("Kit", 34)
+local Kit = LibStub("DonCore-1.0"):NewModule("Kit", 35)
 
 ---------------------------------------------------------------------------
 -- DonCore module "Kit" (minor 1, 01.11.2026, STYLEKIT_PLAN.md "Schritt 2"; minor 2, 02.11.2026: Kit.IconButton, the symbols from
@@ -82,7 +82,7 @@ local Kit = LibStub("DonCore-1.0"):NewModule("Kit", 34)
 ---------------------------------------------------------------------------
 if not Kit then return end -- the same or a newer Kit is loaded already
 local Core = LibStub("DonCore-1.0")
-Kit.VERSION = 34
+Kit.VERSION = 35
 
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 local floor, ceil, max, min, abs, pi, sin, cos = math.floor, math.ceil, math.max, math.min, math.abs, math.pi, math.sin, math.cos
@@ -3329,7 +3329,56 @@ end
 -- clamp on leaving), opts.maxLetters, opts.onChange(text, box) on typing, opts.onEnter(box), (minor 21) opts.onLeave(box)
 -- when it loses the focus, opts.clear (a small x),
 -- Tab goes to box.nextBox (box:SetNext(other)). e:GetValue() (a number when numeric), e:SetValue(v), e:Layout(w)
+-- (minor 35, 06.12.2026, Geardon "Stat weights", Daniel: "die Regler unpraktisch ... Besser wäre einfach ein Feld, um das
+-- reinzuschreiben") opts.decimals = n: a box for a number with decimals (Options kind "number"). It takes a point or a
+-- comma ("1,5" is 1.5), holds the number between opts.min and opts.max, shows it with at most n decimals (no trailing
+-- zeros); Enter, Tab and leaving the box (also a click elsewhere) take what was typed: opts.onCommit(number, box) when it
+-- differs from what the box showed. Something that is no number (or nothing) puts the old value back; Esc puts the old
+-- value back as well and takes nothing. e:SetValue(number) shows a number, e:GetValue() the typed number (nil when it is
+-- none). Kit.ParseNumber(text, lo, hi) and Kit.NumberText(v, decimals) do the reading and writing (Blizz.lua's box too).
 ---------------------------------------------------------------------------
+function Kit.ParseNumber(text, lo, hi)
+  local n
+  if type(text) == "number" then
+    n = text
+  else
+    local t = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""):gsub(",", ".")
+    if not (t:match("^[-+]?%d+%.?%d*$") or t:match("^[-+]?%.%d+$")) then return nil end
+    n = tonumber((t:gsub("^%+", "")))
+  end
+  if not n or n ~= n or n == math.huge or n == -math.huge then return nil end
+  lo, hi = tonumber(lo), tonumber(hi)
+  if lo and n < lo then n = lo end
+  if hi and n > hi then n = hi end
+  return n
+end
+function Kit.NumberText(v, decimals)
+  v = tonumber(v)
+  if not v then return "" end
+  local d = max(0, min(6, floor(tonumber(decimals) or 2)))
+  local s = ("%." .. d .. "f"):format(v)
+  if d > 0 then s = s:gsub("0+$", ""):gsub("%.$", "") end
+  if s == "-0" then s = "0" end
+  return s
+end
+-- (minor 35) the commit of a decimals box, shared with Blizz.lua's box: e._value is the number it shows
+function Kit.NumberBoxEscape(e)
+  e._numCancel = true -- the focus-lost handler (ClearFocus runs it at once) takes nothing
+  e:SetValue(e._value)
+  if e.ClearFocus then e:ClearFocus() end
+  e._numCancel = nil
+end
+function Kit.NumberBoxLeave(e, opts)
+  if e._numCancel then return end
+  local n = Kit.ParseNumber(e:GetText() or "", opts.min, opts.max)
+  local old = e._value
+  if n == nil or (old ~= nil and Kit.NumberText(n, opts.decimals) == Kit.NumberText(old, opts.decimals)) then
+    e:SetValue(old) -- no number, or the same as shown: the old value as it was
+    return
+  end
+  e:SetValue(n)
+  Safe("edit commit", opts.onCommit, n, e)
+end
 -- (minor 31, Daniel 20.11.2026: "mit Enter oder mit der Tab-Taste bestätigen ... wenn ich mit einem Linksklick irgendwo
 -- auf dem Bildschirm das quasi auch erneuert wird") a click anywhere outside a Don edit box takes its focus: the box's
 -- focus-lost handler commits what was typed, as Enter does. One watcher for all Don addons (frame DonCoreFocusWatch);
@@ -3353,14 +3402,16 @@ function Kit.EditBox(parent, opts)
   local fo = Kit.Font("row")
   if fo then Call(e, "SetFontObject", fo) end
   Call(e, "SetTextColor", C.body[1], C.body[2], C.body[3], 1)
-  Call(e, "SetTextInsets", opts.numeric and 4 or 8, opts.clear and 24 or (opts.numeric and 4 or 8), 0, 0)
-  Call(e, "SetMaxLetters", opts.maxLetters or (opts.numeric and 9) or 120)
+  local num = opts.numeric or opts.decimals -- (minor 35) a decimals box looks like a number box (no SetNumeric: "1,5")
+  Call(e, "SetTextInsets", num and 4 or 8, opts.clear and 24 or (num and 4 or 8), 0, 0)
+  Call(e, "SetMaxLetters", opts.maxLetters or (opts.decimals and 12) or (opts.numeric and 9) or 120)
   -- (02.11.2026, Daniel: "text gerne mittig setzen") a number box shows its number and placeholder in the middle
-  if opts.numeric then Call(e, "SetNumeric", true) Call(e, "SetJustifyH", "CENTER") end
+  if opts.numeric and not opts.decimals then Call(e, "SetNumeric", true) end
+  if num then Call(e, "SetJustifyH", "CENTER") end
   e.bg = Fill(e, C.input)
   e.bd = Border(e, C.mid)
-  e.hint = Text(e, "row", C.quiet, opts.numeric and "CENTER" or "LEFT")
-  if opts.numeric then e.hint:SetPoint("CENTER", 0, 0) else e.hint:SetPoint("LEFT", 8, 0) end
+  e.hint = Text(e, "row", C.quiet, num and "CENTER" or "LEFT")
+  if num then e.hint:SetPoint("CENTER", 0, 0) else e.hint:SetPoint("LEFT", 8, 0) end
   e.hint:SetText(opts.placeholder or "")
   if opts.clear then
     e.clear = CreateFrame("Button", nil, e)
@@ -3380,6 +3431,7 @@ function Kit.EditBox(parent, opts)
   if e.clear then e.clear:SetScript("OnClick", function() e:SetText("") e:ClearFocus() Changed(e, true) if opts.onClear then Safe("edit", opts.onClear, e) end end) end
   function e:GetValue()
     local t = self:GetText() or ""
+    if opts.decimals then return Kit.ParseNumber(t, opts.min, opts.max) end
     if opts.numeric then
       local n = tonumber(t)
       if n and opts.min then n = max(opts.min, n) end
@@ -3388,16 +3440,24 @@ function Kit.EditBox(parent, opts)
     end
     return t
   end
-  function e:SetValue(v) self:SetText(v ~= nil and tostring(v) or "") Changed(self, false) end
+  function e:SetValue(v)
+    if opts.decimals then
+      self._value = tonumber(v)
+      self:SetText(Kit.NumberText(self._value, opts.decimals))
+    else
+      self:SetText(v ~= nil and tostring(v) or "")
+    end
+    Changed(self, false)
+  end
   function e:SetNext(other) self.nextBox = other end
   e:SetScript("OnTextChanged", Changed)
-  e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  e:SetScript("OnEscapePressed", function(self) if opts.decimals then Kit.NumberBoxEscape(self) else self:ClearFocus() end end)
   e:SetScript("OnEnterPressed", function(self) self:ClearFocus() Safe("edit enter", opts.onEnter, self) end)
   e:SetScript("OnTabPressed", function(self) if self.nextBox and self.nextBox.SetFocus then self.nextBox:SetFocus() else self:ClearFocus() end end)
   -- (04.11.2026, Era-Test, Daniel: "wenn ich hier reinklicke, soll direkt die ganze zahl markiert sein, damit ich
   -- überschreiben kann ohne zu löschen") number and money boxes select their whole text on focus; the click places the
   -- cursor after OnEditFocusGained, so once more on the next frame
-  local selectAll = opts.selectAll or (opts.selectAll == nil and opts.numeric)
+  local selectAll = opts.selectAll or (opts.selectAll == nil and num)
   e:SetScript("OnEditFocusGained", function(self)
     self._focus = true Refresh(self)
     if selectAll then
@@ -3407,7 +3467,9 @@ function Kit.EditBox(parent, opts)
   end)
   e:SetScript("OnEditFocusLost", function(self)
     self._focus = nil
-    if opts.numeric and (self:GetText() or "") ~= "" then
+    if opts.decimals then
+      Kit.NumberBoxLeave(self, opts)
+    elseif opts.numeric and (self:GetText() or "") ~= "" then
       local n = self:GetValue()
       if n and tostring(n) ~= self:GetText() then self:SetText(tostring(n)) Safe("edit", opts.onChange, tostring(n), self) end
     end

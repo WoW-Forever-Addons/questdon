@@ -273,6 +273,9 @@ OnNpc("GOSSIP_SHOW", function()
       if id and id > 0 and not ns.True(q.isIgnored) and not LeftToPlayer(id) and not Repeatable(id, q.repeatable) then
         -- (1.23) a secret "trivial" flag counts as trivial: left to the player
         local trivial = q.isTrivial ~= nil and (not ns.Usable(q.isTrivial) or q.isTrivial == true)
+        -- (07.12.2026, Opal_MadScholar) no flag from the client: judge by the quest itself (game, then the data), so a
+        -- vendor's grey quest does not take over the dialog
+        if q.isTrivial == nil then trivial = IsTrivial(id) end
         if not (db.skipTrivial and trivial) and not HeldForCrumb(id) then
           ns.NoteAutoStep("C_GossipInfo.SelectAvailableQuest(id)") C_GossipInfo.SelectAvailableQuest(id)
           return
@@ -349,6 +352,7 @@ OnNpc("QUEST_GREETING", function()
       local okT, isTrivial, _, isRepeat, _, availID = pcall(GetAvailableQuestInfo, i)
       local trivial = okT and isTrivial ~= nil and (not ns.Usable(isTrivial) or isTrivial == true)
       local qid = okT and ns.Usable(availID) and availID or nil
+      if okT and isTrivial == nil then trivial = IsTrivial(qid) end -- (07.12.2026) as in the gossip list
       if not (db.skipTrivial and trivial) and not LeftToPlayer(qid) and not (okT and Repeatable(qid, isRepeat))
           and not HeldForCrumb(qid) then
         ns.NoteAutoStep("SelectAvailableQuest(i)") SelectAvailableQuest(i)

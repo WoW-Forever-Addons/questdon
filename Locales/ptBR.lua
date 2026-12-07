@@ -4,6 +4,8 @@ local L = ns.L
 -- general
 L["Auto accept quests"] = "Aceitar missões automaticamente"
 L["Accepts offered quests and escort confirmations. Hold Shift to pause."] = "Aceita as missões oferecidas e as confirmações de escolta. Segure Shift para pausar."
+L["Skip low level quests"] = "Ignorar missões de nível baixo"
+L["Leaves grey quests (far below your level) to you, so a vendor or trainer with an old quest still opens its normal dialog."] = "Deixa as missões cinzas (muito abaixo do seu nível) para você, assim um vendedor ou instrutor com uma missão antiga continua abrindo a janela normal."
 L["Auto turn in quests"] = "Entregar missões automaticamente"
 L["Turns in completed quests. Quests with several reward choices or a gold cost, and repeatable quests, are left to you."] = "Entrega as missões concluídas. Missões com várias recompensas à escolha ou com custo em ouro, e missões repetíveis, ficam por sua conta."
 L["Rewards"] = "Recompensas"

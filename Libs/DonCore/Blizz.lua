@@ -1,4 +1,4 @@
-local Bz = LibStub("DonCore-1.0"):NewModule("Blizz", 15)
+local Bz = LibStub("DonCore-1.0"):NewModule("Blizz", 16)
 if not Bz then return end
 
 ---------------------------------------------------------------------------
@@ -45,13 +45,16 @@ local K = setmetatable({}, { __index = Kit or {} })
 Bz.kit = K
 Bz.K = K -- (Profitdon's name for the kit)
 K.blizzLook = true -- a caller can tell the two kits apart
-Bz.VERSION = 15
+Bz.VERSION = 16
 Bz.ROW_H = 24 -- the row height of Bz.List without opts.rowHeight (Profitdon's craft and sell lists)
 -- (minor 15, 24.11.2026, Fenstercheck) a right-aligned table head keeps this much room to its column's right edge
 -- (Crafts "Skill" stood on the frame); K.Toggle draws a light edge round the game's check box (Geardon's options: the
 -- empty box was dark on dark) and knows SetDisabled; KitTip and the item tooltip of a row open below the mouse for a
 -- wide owner (Bz.TipAt, Kit.TIP_WIDE), so they no longer grow up over the search box and the help line above a list
 Bz.HEAD_RIGHT_GAP = 6
+-- (minor 16, 06.12.2026, Geardon "Stat weights", Daniel: "Besser wäre einfach ein Feld, um das reinzuschreiben") K.EditBox
+-- knows opts.decimals as the Kit's box (Kit 35): a number with a point or a comma, held between opts.min and opts.max,
+-- opts.onCommit(number) on Enter, Tab or leaving, no number or Esc: the old value back (the Options rows of kind "number")
 if Bz.light == nil then Bz.light = true end
 
 local function Try(f, ...)
@@ -546,7 +549,10 @@ function K.EditBox(parent, opts)
   WatchFocusOut(e)
   e:SetSize(opts.width or 60, 20)
   e:SetAutoFocus(false)
-  if opts.numeric then e:SetNumeric(true) e:SetJustifyH("CENTER") e:SetMaxLetters(opts.maxLetters or 7)
+  -- (minor 16) opts.decimals as in the Kit (Kit 35): a number with a point or a comma, no SetNumeric
+  local dec = opts.decimals and Kit and Kit.NumberBoxLeave and opts.decimals or nil
+  if dec then e:SetJustifyH("CENTER") e:SetMaxLetters(opts.maxLetters or 12)
+  elseif opts.numeric then e:SetNumeric(true) e:SetJustifyH("CENTER") e:SetMaxLetters(opts.maxLetters or 7)
   elseif opts.maxLetters then e:SetMaxLetters(opts.maxLetters) end
   -- (minor 5) the Kit's placeholder: a quiet text while the box is empty
   e.hint = e:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
@@ -582,12 +588,22 @@ function K.EditBox(parent, opts)
   end
   function e:SetValue(v)
     self._setting = true
-    self:SetText(v ~= nil and tostring(v) or "")
+    if dec then
+      self._value = tonumber(v)
+      self:SetText(Kit.NumberText(self._value, dec))
+    else
+      self:SetText(v ~= nil and tostring(v) or "")
+    end
     self._setting = nil
     if self.SetCursorPosition then self:SetCursorPosition(0) end
     Hint(self)
   end
-  function e:GetValue() local t = self:GetText() if opts.numeric then return tonumber(t) end return t end
+  function e:GetValue()
+    local t = self:GetText()
+    if dec then return Kit.ParseNumber(t, opts.min, opts.max) end
+    if opts.numeric then return tonumber(t) end
+    return t
+  end
   function e:Layout(w) self:SetWidth(w) if self.hint.SetWidth then self.hint:SetWidth(math.max(4, w - 6)) end end
   function e:SetTooltip(title) self._tip = title and title ~= "" and { title } or nil end
   -- (minor 5) as the Kit: Tab goes on to this box
@@ -610,7 +626,7 @@ function K.EditBox(parent, opts)
     if opts.onChange then Try(opts.onChange, self:GetText() or "", self) end
   end)
   e:SetScript("OnEnterPressed", function(self) self:ClearFocus() if opts.onEnter then Try(opts.onEnter, self) end end)
-  e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  e:SetScript("OnEscapePressed", function(self) if dec then Kit.NumberBoxEscape(self) else self:ClearFocus() end end)
   -- Tab leaves the box as in the Kit: the next box when one is set, else out of it; leaving commits (OnEditFocusLost)
   e:SetScript("OnTabPressed", function(self) if self.nextBox and self.nextBox.SetFocus then self.nextBox:SetFocus() else self:ClearFocus() end end)
   e:SetScript("OnEditFocusGained", function(self)
@@ -622,7 +638,9 @@ function K.EditBox(parent, opts)
     self._focus = nil
     if self.HighlightText then self:HighlightText(0, 0) end
     -- (minor 5) a number is held between opts.min and opts.max when the box is left, as in the Kit
-    if opts.numeric and (opts.min or opts.max) then
+    if dec then
+      Kit.NumberBoxLeave(self, opts)
+    elseif opts.numeric and (opts.min or opts.max) then
       local n = tonumber(self:GetText())
       if n then
         local c = math.max(tonumber(opts.min) or n, math.min(tonumber(opts.max) or n, n))

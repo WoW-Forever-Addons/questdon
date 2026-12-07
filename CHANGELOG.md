@@ -1,5 +1,12 @@
 # Changes
 
+## 1.13.1
+
+- **Skip low level quests:** a new switch under "Auto accept quests", on by default. Grey quests (far below your level) are left to you, so a vendor or trainer that also has an old quest opens its normal window. Before, auto accept could still open such a quest when the game did not mark it grey in the NPC's list.
+- **Drop chances (from 1.13.0):** hold Shift over a map card with drop rates to see where they come from.
+- **Quest data:** updated (see DonData 1.9.0), among it the Paladin epic mount: the horse feed for Ancient Equine Spirit now points at Merideth Carlson in the Southshore stable instead of the inn.
+- **Shared Don library:** updated to the current version of the Don addons (number fields in the options, tidier option pages).
+
 ## 1.13.0
 
 - **Drop rates of quest items:** the map cards of quest objectives and item quests now show how often a mob drops the quest item, measured by WoW Forever players on ForeverDB.net. A rate from fewer than 50 looted mobs is a hint only and shown grey with a "~".

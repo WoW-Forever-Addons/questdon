@@ -1,7 +1,10 @@
-local M = LibStub("DonCore-1.0"):NewModule("Settings", 7)
+local M = LibStub("DonCore-1.0"):NewModule("Settings", 8)
 if not M then return end
 local Core = LibStub("DonCore-1.0")
 
+-- (minor 8, 06.12.2026, Geardon "Stat weights": Options minor 10 knows kind = "number", a box to type the number in)
+-- the game's settings have no such box: an item of kind "number" shows there as a slider (min, max, step; without a
+-- step a hundredth of the range), so pages built for the game's settings (no Options module) keep working.
 -- (minor 7, 24.11.2026, Fenstercheck, Daniel: "Bei den Optionen immer nur das Optionsfenster des jeweiligen Addons
 -- aufmachen") with an Options module that opens one window per addon (Options minor 8, O.ownWindows) the game's AddOns
 -- list keeps one short page per addon: only the button "Options / Open" that opens the addon's own window.
@@ -77,7 +80,7 @@ end
 
 local function VarType(kind, default)
   local types = Settings.VarType or {}
-  if kind == "slider" then return types.Number or "number" end
+  if kind == "slider" or kind == "number" then return types.Number or "number" end -- (minor 8)
   if kind == "dropdown" then
     if type(default) == "number" then return types.Number or "number" end -- (minor 4)
     if type(default) == "boolean" then return types.Boolean or "boolean" end
@@ -204,6 +207,7 @@ function M:Attach(addonName, ns)
       return
     end
     local kind = item.kind or "check"
+    if kind == "number" then kind = "slider" end -- (minor 8) no box in the game's settings: a slider
     if kind == "choice" then -- (29.10.2026) only in Questdon's window; (minor 5) as a dropdown when it has options()
       if type(item.options) ~= "function" then return end
       kind = "dropdown"
@@ -218,9 +222,13 @@ function M:Attach(addonName, ns)
     local init
     if kind == "slider" then
       if not (Settings.CreateSliderInitializer and Settings.CreateSliderOptions) then return end
-      local options = Settings.CreateSliderOptions(item.min, item.max, item.step)
+      local lo, hi = tonumber(item.min) or 0, tonumber(item.max) or 1
+      local step = tonumber(item.step) or (hi - lo) / 100 -- (minor 8) a number box has no step
+      local options = Settings.CreateSliderOptions(lo, hi, step)
       if options.SetLabelFormatter and MinimalSliderWithSteppersMixin then
+        local digits = item.kind == "number" and math.max(0, math.min(6, math.floor(tonumber(item.decimals) or 2))) -- (minor 8)
         options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, item.format or function(v)
+          if digits then return ("%." .. digits .. "f"):format(v) end
           return ("%d%%"):format(v * 100 + 0.5)
         end)
       end

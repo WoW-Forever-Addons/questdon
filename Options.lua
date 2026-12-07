@@ -25,6 +25,9 @@ local PAGES = {
   { title = "Quests and automation", tip = "Accepting, turning in, rewards, chains, group, dungeons and tooltips.", items = {
     { header = "Accept and turn in" },
     { key = "autoAccept", name = "Auto accept quests", tip = "Accepts offered quests and escort confirmations. Hold Shift to pause." },
+    -- (07.12.2026, Opal_MadScholar on CurseForge: "an option to only accept quests within my range, so I can open some
+    -- vendors that also have low level quests") the fixed "skip grey quests" back in the window, on by default
+    { key = "skipTrivial", name = "Skip low level quests", tip = "Leaves grey quests (far below your level) to you, so a vendor or trainer with an old quest still opens its normal dialog.", parent = "autoAccept" },
     { key = "autoTurnIn", name = "Auto turn in quests", tip = "Turns in completed quests. Quests with several reward choices or a gold cost, and repeatable quests, are left to you." },
     -- (18.11.2026, Daniel) Quests.lua GOSSIP_SHOW
     { key = "skipVendorGossip", name = "Skip the greeting of vendors", tip = "Opens the goods of a vendor right away when browsing them is the only choice in the dialog. Hold Shift to see the greeting." },
@@ -234,7 +237,7 @@ ns.FIXED_OPTIONS = {
   "xpBarAlpha", "xpBarCombatFade", "xpBarHeight", "artInXPPlace", "ownRepBar",
   "starterNotice", "itemButtonScale", "journalStory", "shareTimes",
   -- (10.11.2026, Daniel: the whole proposal, 56 switches down to 47) second round, set once with fixedV1110
-  "arrowNext", "suggestReward", "hideBlizzardXP", "lowLevelRange", "skipTrivial", "unitTooltips",
+  "arrowNext", "suggestReward", "hideBlizzardXP", "lowLevelRange", "unitTooltips",
   "objectiveAreas", "walkLines", "dungeonPinsMinimap",
 }
 local FIXED_1110 = { "arrowNext", "suggestReward", "hideBlizzardXP", "lowLevelRange", "skipTrivial", "unitTooltips" }

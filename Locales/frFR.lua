@@ -5,6 +5,8 @@ local L = ns.L
 -- General
 L["Auto accept quests"] = "Accepter les quêtes automatiquement"
 L["Accepts offered quests and escort confirmations. Hold Shift to pause."] = "Accepte les quêtes proposées et les confirmations d’escorte. Maintenez Maj enfoncée pour suspendre."
+L["Skip low level quests"] = "Ignorer les quêtes de bas niveau"
+L["Leaves grey quests (far below your level) to you, so a vendor or trainer with an old quest still opens its normal dialog."] = "Vous laisse les quêtes grises (bien en dessous de votre niveau), pour qu’un marchand ou un maître avec une ancienne quête ouvre toujours sa fenêtre habituelle."
 L["Auto turn in quests"] = "Rendre les quêtes automatiquement"
 L["Turns in completed quests. Quests with several reward choices or a gold cost, and repeatable quests, are left to you."] = "Rend les quêtes terminées. Les quêtes qui proposent plusieurs récompenses au choix ou qui coûtent de l’or, ainsi que les quêtes répétables, restent à votre charge."
 L["Rewards"] = "Récompenses"
