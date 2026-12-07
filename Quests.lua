@@ -21,6 +21,23 @@ local function Repeatable(questID, clientFlag)
 end
 ns.SkipAutoTurnIn = Repeatable
 
+-- (07.12.2026, Daniel: "mehrere questabgaben zum auswählen nimmt questdon immer den ersten") quests of one exclusive group
+-- (only one of them can be taken: Gnome or Goblin Engineering, the three Qiraji paths ...) offered together are your
+-- choice: the set of those IDs, auto accept leaves them. Without DonData's table (older DonData) nothing is left out.
+local function ExclChoice(ids)
+  local byGroup, out = {}, {}
+  if not ns.QuestExclGroup then return out end
+  for _, id in pairs(ids) do
+    local g = id and ns.QuestExclGroup(id)
+    if g then byGroup[g] = (byGroup[g] or 0) + 1 end
+  end
+  for _, id in pairs(ids) do
+    local g = id and ns.QuestExclGroup(id)
+    if g and byGroup[g] > 1 then out[id] = true end
+  end
+  return out
+end
+
 ---------------------------------------------------------------------------
 -- (05.11.2026, Malte on a Steam Deck with a gamepad, after a group invite: "Questdon has been blocked from an action
 -- only available to the Blizzard UI", only Disable worked) Questdon's automatic steps (take, confirm, turn in, pick a
@@ -267,10 +284,16 @@ OnNpc("GOSSIP_SHOW", function()
 
   -- Quest log full: keep the dialog usable instead of opening a quest that cannot be taken.
   if ns.Active("autoAccept") and C_GossipInfo.GetAvailableQuests and not ns.QuestLogFull() then
-    for _, q in ipairs(ns.Value(C_GossipInfo.GetAvailableQuests) or {}) do
+    local offered = ns.Value(C_GossipInfo.GetAvailableQuests) or {}
+    local ids = {}
+    for i, q in ipairs(offered) do ids[i] = type(q) == "table" and ns.Num(q.questID) or nil end
+    local choice = ExclChoice(ids)
+    for _, q in ipairs(offered) do
       local id = type(q) == "table" and ns.Num(q.questID)
       -- (review 3) a repeatable quest is left to you here too (it opened on every visit)
-      if id and id > 0 and not ns.True(q.isIgnored) and not LeftToPlayer(id) and not Repeatable(id, q.repeatable) then
+      -- (07.12.2026) and one of several offered quests of which only one can be taken
+      if id and id > 0 and not ns.True(q.isIgnored) and not LeftToPlayer(id) and not Repeatable(id, q.repeatable)
+          and not choice[id] then
         -- (1.23) a secret "trivial" flag counts as trivial: left to the player
         local trivial = q.isTrivial ~= nil and (not ns.Usable(q.isTrivial) or q.isTrivial == true)
         -- (07.12.2026, Opal_MadScholar) no flag from the client: judge by the quest itself (game, then the data), so a
@@ -346,6 +369,13 @@ OnNpc("QUEST_GREETING", function()
   if readyHere then return end
 
   if ns.Active("autoAccept") and not ns.QuestLogFull() then
+    -- (07.12.2026) as in the gossip list: several offered quests of one exclusive group are your choice
+    local ids = {}
+    for i = 1, ns.Num(ns.Value(GetNumAvailableQuests)) or 0 do
+      local okI, _, _, _, _, aid = pcall(GetAvailableQuestInfo, i)
+      ids[i] = okI and ns.Usable(aid) and ns.Num(aid) or nil
+    end
+    local choice = ExclChoice(ids)
     for i = 1, ns.Num(ns.Value(GetNumAvailableQuests)) or 0 do
       -- (1.28) a secret flag must not be tested as a boolean: it counts as trivial (left to the player), as in the gossip list
       -- (ns.Value would turn a secret into nil, which counts as "not trivial": read it directly)
@@ -354,7 +384,7 @@ OnNpc("QUEST_GREETING", function()
       local qid = okT and ns.Usable(availID) and availID or nil
       if okT and isTrivial == nil then trivial = IsTrivial(qid) end -- (07.12.2026) as in the gossip list
       if not (db.skipTrivial and trivial) and not LeftToPlayer(qid) and not (okT and Repeatable(qid, isRepeat))
-          and not HeldForCrumb(qid) then
+          and not HeldForCrumb(qid) and not (qid and choice[ns.Num(qid)]) then
         ns.NoteAutoStep("SelectAvailableQuest(i)") SelectAvailableQuest(i)
         return
       end

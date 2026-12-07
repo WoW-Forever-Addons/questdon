@@ -1,5 +1,10 @@
 # Changes
 
+## 1.13.2
+
+- **Repeatable turn-ins left to you:** at an NPC with several repeatable turn-ins (the Scourgestones of Argent Officer Pureheart in Chillwind Camp, the Arathi Basin and Alterac Valley turn-ins, Master Angler and others) auto turn-in no longer takes the first one; you choose. 22 such quests were not known as repeatable before.
+- **Choices stay yours:** when an NPC offers several quests of which you can take only one (Gnome or Goblin Engineering, the three Qiraji paths, The Hunter's Path ...), auto accept leaves them to you.
+
 ## 1.13.1
 
 - **Skip low level quests:** a new switch under "Auto accept quests", on by default. Grey quests (far below your level) are left to you, so a vendor or trainer that also has an old quest opens its normal window. Before, auto accept could still open such a quest when the game did not mark it grey in the NPC's list.
