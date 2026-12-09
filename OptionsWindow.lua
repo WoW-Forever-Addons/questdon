@@ -28,7 +28,7 @@ local TABS = {
     -- down to 52, the hidden ones from 54 to 29; what we decide as developers is in ns.FIXED_OPTIONS (Options.lua)
     -- (10.11.2026, Daniel: the whole proposal) 25 main switches down to 18, 56 controls down to 47
     -- (03.12.2026) rares on the map (RarePins.lua) up front (05.12.2026, Daniel: no herb and ore nodes for now)
-    main = { "availablePins", "objectivePins", "learnPins", "minimapPins", "servicePins", "rarePins" },
+    main = { "availablePins", "objectivePins", "learnPins", "minimapPins", "servicePins", "rarePins", "objectPins" },
     more = { "showLowLevel", "objectivePinsTrackedOnly", "hideGamePOIs", "dungeonPins",
       "nameplateIcons", "minimapTrackedOnly", "minimapButton" } },
   { key = "list", title = "Quest list and arrow", pic = "opt_list",
@@ -36,7 +36,7 @@ local TABS = {
     -- (25.10., Daniel: "you cannot tell at first sight which option is for the list and which for the arrow") headers
     main = { "header:Quest list", "tracker",
       "header:Direction arrow", "wayMode" },
-    more = { "header:Quest list", "trackerHideGrey",
+    more = { "header:Quest list", "trackerHideGrey", "trackerNaturalScroll",
       "header:Direction arrow", "arrowLocked", "button:arrow",
       "header:Targeting and waypoints", "targetButton", "exportTomTom" } },
   -- (12.11.2026, Daniel: "einen Reiter ... der nur das Aussehen von Questdon inne hat. Also Liste, Pins, XP Leiste",

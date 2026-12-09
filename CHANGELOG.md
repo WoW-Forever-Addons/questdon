@@ -1,5 +1,12 @@
 # Changes
 
+## 1.13.3
+
+- **Blood of Heroes on the map:** the places of Blood of Heroes in the Western and Eastern Plaguelands now show on the world map, with the item's icon. Mouse over: what it is; click: the arrow leads you there. Classic spawn points, they may differ in WoW Forever. Shift-right-click a pin to hide them all; switch "Blood of Heroes on the map" (options, Map) brings them back. Needs DonData 1.9.3.
+- **Quest list keeps its height while you scroll:** it no longer jumps when shorter entries come into view.
+- **Natural scrolling:** a new switch for the quest list turns the mouse wheel around (off by default).
+- New text in all languages; restart the game once after updating.
+
 ## 1.13.2
 
 - **Repeatable turn-ins left to you:** at an NPC with several repeatable turn-ins (the Scourgestones of Argent Officer Pureheart in Chillwind Camp, the Arathi Basin and Alterac Valley turn-ins, Master Angler and others) auto turn-in no longer takes the first one; you choose. 22 such quests were not known as repeatable before.

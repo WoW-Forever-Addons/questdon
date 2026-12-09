@@ -5,6 +5,7 @@ local category
 
 local function RefreshPins() if ns.RefreshPins then ns.RefreshPins() end end
 local function RefreshRares() if ns.RefreshRarePins then ns.RefreshRarePins() end end
+local function RefreshObjects() if ns.RefreshObjectPins then ns.RefreshObjectPins() end end
 local function RefreshTargetButton() if ns.RefreshTargetButton then ns.RefreshTargetButton() end end
 local function SyncWaypoint() if ns.SyncWaypoint then ns.SyncWaypoint() end end
 local function RefreshItemButton() if ns.RefreshItemButton then ns.RefreshItemButton() end end
@@ -71,6 +72,8 @@ local PAGES = {
     -- herb and ore nodes for now, "Bisher sammeln wir ja nur daten")
     { header = "Rares" },
     { key = "rarePins", name = "Rares on the map", tip = "Rare mobs on the world map. Mouse over: level, respawn time and loot with its chance. Places seen in WoW Forever where known, else Classic's. Click: the arrow leads you there. Data from ForeverDB.net.", onChange = RefreshRares },
+    -- (08.12.2026, CurseForge Neidhardt, Daniel: "Fundorte zeigen und Option die auszublenden") ObjectPins.lua
+    { key = "objectPins", name = "Blood of Heroes on the map", tip = "Places of Blood of Heroes in the Plaguelands on the world map. Mouse over: what it is, click: the arrow leads you there. Classic spawn points, may differ in WoW Forever.", onChange = RefreshObjects },
     { header = "Learning" },
     { key = "learnQuests", name = "Learn quest locations", tip = "Remembers where you accept and turn in quests and where your objective counters went up (account wide), so your other characters see them on the map too." },
     { key = "shareLearned", name = "Share learned data with guild and group", tip = "Sends what you learned and the data does not have yet (only numbers: quest, NPC, map and item numbers, coordinates) to Questdon players in your guild and group. What two or more players reported is used by everyone, also when this is off.", parent = "learnQuests" },
@@ -134,6 +137,8 @@ local PAGES = {
       end },
     -- (1.3.7, Discord: "how do I remove low level quests from the quest panel?")
     { key = "trackerHideGrey", name = "Hide grey quests", tip = "Quests that give no XP for your level are not listed at all. Off: they are folded into one line at the bottom.", parent = "tracker", onChange = function() if ns.UpdateTracker then ns.UpdateTracker(true) end end },
+    -- (08.12.2026, CurseForge user_jbjc80ourv9usjz6: "an option to enable \"Natural Scrolling\" for the quest list")
+    { key = "trackerNaturalScroll", name = "Natural scrolling", tip = "The mouse wheel moves the quest list the other way round, as with natural scrolling on a touchpad.", parent = "tracker" },
     { key = "trackerScale", kind = "slider", name = "Text size", tip = "Size of the quest list and its text. Ctrl + mouse wheel over the title bar does it too.", min = SMIN, max = SMAX, step = 0.05, parent = "tracker", onChange = function() local f = ns.TrackerFrame and ns.TrackerFrame() if f and ns.TrackerScale then ns.TrackerScale(ns.db.trackerScale, true) elseif f then f:SetPanelScale(ns.db.trackerScale, true) end if ns.UpdateTracker then ns.UpdateTracker(true) end end },
     -- (12.11.2026, Daniel: the list as an option "mehr wie blizzards eigene") one choice instead of the switch "No background
     -- and frame": Don (trackerPlain false), Don without background (trackerPlain), like the game (trackerPlain and trackerGame)

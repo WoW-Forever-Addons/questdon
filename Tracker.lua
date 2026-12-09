@@ -1303,6 +1303,12 @@ end
 ns.TrackerQuestMenu = ShowQuestMenu -- (tests)
 
 local scrollSkip, scrollMode, scrollMore = 0, nil, 0 -- (20.10.) quests scrolled off the top, the mode they belong to, quests below
+-- (08.12.2026, CurseForge: "not having the frame automatically adjusting to the visible quests (and thus jumping window
+-- sizes during scrolling)", Daniel: height fixed) while the list scrolls (quests above or below), the window keeps the
+-- tallest height it had in this scrolling and does not shrink; it measures anew when the list fits, the mode, the
+-- size or the screen cap changes
+local stickyH
+ns.TrackerStickyHeight = function() return stickyH end -- (tests)
 -- (07.11.2026, Daniel: "liste so lang, dass ich unten keinen reiter mehr zum verschieben habe ... da müssen wir ein max
 -- einbauen") the list never runs past the screen: when the window's bottom (with its size handle) would leave the
 -- screen, fewer quests show (the rest under "+n more", the wheel scrolls). Not saved; it only ever shrinks while the
@@ -1327,6 +1333,7 @@ local function CapToScreen(shown)
     if over > 0 then
       local per = math.max(ROW, (top - bottom) / (shown + 2)) -- rough height of one quest with its lines
       screenCap = math.max(1, shown - math.max(1, math.ceil(over / per)))
+      stickyH = nil
       lastSig = nil
       ns.QueueRefresh("tracker")
     end
@@ -2379,7 +2386,7 @@ local function Build()
   local more = 0
   -- (20.10., Daniel) the mouse wheel on the list scrolls it: the first quests are skipped (not counted as "more")
   local modeKey = Mode() .. (ns.db.trackerSortLevel and "L" or "")
-  if scrollMode ~= modeKey then scrollMode, scrollSkip = modeKey, 0 end
+  if scrollMode ~= modeKey then scrollMode, scrollSkip, stickyH = modeKey, 0, nil end
   local skip, skipped, shown = scrollSkip, 0, 0
   local dgUsed = 0 -- (22.11.2026) rows of the dungeon's sections (count for the screen cap)
   local function Take()
@@ -2649,7 +2656,12 @@ local function Build()
   Extras()
   Footer()
   if P.dps then P.Mark("draw") end
+  if not (scrollSkip > 0 or scrollMore > 0) then stickyH = nil end
   panel:Relayout()
+  if scrollSkip > 0 or scrollMore > 0 then
+    local h = ns.Num(ns.Value(panel.GetHeight, panel))
+    if h and not (panel.IsCollapsed and panel:IsCollapsed()) then stickyH = math.max(stickyH or 0, h) end
+  end
   CapToScreen(shown + dgUsed)
   if P.dps then P.Mark("layout") end
   if ns.SyncListItems then ns.SyncListItems() end -- (12.11.2026) the item buttons to their new rows (not in a fight)
@@ -2888,6 +2900,7 @@ local function ApplySize(w, lines, total)
     if total and lines >= total then lines = nil end -- past the last: all of them
   end
   ns.db.trackerLines = lines
+  stickyH = nil
   if panel._width ~= w then panel:SetPanelWidth(w) end
   lastSig = nil
   Build()
@@ -3053,6 +3066,18 @@ local function Create()
     end,
     onClose = CloseList,
   })
+  -- (08.12.2026) the kept height while the list scrolls (stickyH): the layout's SetHeight never goes below it; folded,
+  -- the head alone as before
+  do
+    local SetH = panel.SetHeight
+    panel.SetHeight = function(self, h, ...)
+      if stickyH and tonumber(h) and h < stickyH and not (self.IsCollapsed and self:IsCollapsed()) then
+        h = stickyH
+        if self._body and self._body.SetHeight and self._headerH then self._body:SetHeight(h - self._headerH) end
+      end
+      return SetH(self, h, ...)
+    end
+  end
   if panel._header and panel._header.EnableMouseWheel then
     panel._header:EnableMouseWheel(true)
     panel._header:SetScript("OnMouseWheel", WheelAlpha)
@@ -3068,6 +3093,8 @@ local function Create()
   if panel.EnableMouseWheel then
     panel:EnableMouseWheel(true)
     panel:SetScript("OnMouseWheel", function(_, delta)
+      -- (08.12.2026, CurseForge: "an option to enable \"Natural Scrolling\" for the quest list") the wheel the other way
+      if ns.db.trackerNaturalScroll then delta = -delta end
       if delta < 0 and scrollMore > 0 then scrollSkip = scrollSkip + 1
       elseif delta > 0 and scrollSkip > 0 then scrollSkip = scrollSkip - 1
       else return end

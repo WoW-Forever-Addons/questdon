@@ -104,7 +104,7 @@ local STYLES = {
   { key = "game", pic = "setup_game", title = "Only the game's map",
     text = "Only the game's own quest markers and blue areas. Questdon draws nothing on the map and minimap; the quest list, the arrow and everything else stay.",
     values = { availablePins = false, objectivePins = false, walkLines = false, dungeonPins = false, dungeonPinsMinimap = false, learnPins = false,
-      servicePins = false, rarePins = false, objectiveIcons = false, objectiveAreas = false,
+      servicePins = false, rarePins = false, objectPins = false, objectiveIcons = false, objectiveAreas = false,
       hideGamePOIs = false } },
 }
 ns.SETUP_STYLES = STYLES -- (tests)
@@ -159,7 +159,7 @@ local DATA_ONLY = {
   -- map, minimap, nameplates, tooltips
   availablePins = false, objectivePins = false, walkLines = false, minimapPins = false, nameplateIcons = false,
   dungeonPins = false, dungeonPinsMinimap = false, learnPins = false, hideGamePOIs = false, unitTooltips = false, servicePins = false,
-  rarePins = false,
+  rarePins = false, objectPins = false,
   -- windows: quest list, arrow, XP bar, quest item and target buttons
   tracker = false, arrow = false, arrowNext = false, pathDots = false, arrowCorpse = false, xpBar = false,
   ownRepBar = false, questItemButton = false, trackerItemButtons = false, targetButton = false, exportTomTom = false,
