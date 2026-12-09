@@ -1302,13 +1302,12 @@ local function ShowQuestMenu(e)
 end
 ns.TrackerQuestMenu = ShowQuestMenu -- (tests)
 
-local scrollSkip, scrollMode, scrollMore = 0, nil, 0 -- (20.10.) quests scrolled off the top, the mode they belong to, quests below
--- (08.12.2026, CurseForge: "not having the frame automatically adjusting to the visible quests (and thus jumping window
--- sizes during scrolling)", Daniel: height fixed) while the list scrolls (quests above or below), the window keeps the
--- tallest height it had in this scrolling and does not shrink; it measures anew when the list fits, the mode, the
--- size or the screen cap changes
-local stickyH
-ns.TrackerStickyHeight = function() return stickyH end -- (tests)
+local scrollMode, scrollMore = nil, 0 -- (20.10.) the mode the scroll belongs to, quests below the view
+-- (09.12.2026, Daniel: "nicht direkt eine ganze Quest weiterspringt, sondern dann auch die Hälfte sieht ... als würde
+-- man an einem Dokument scrollen") the quests lie in the panel's scroll zone (DonCore Style 20): all of them are built
+-- (up to SCROLL_CAP), the view is as high as the first Limit() quests, the wheel moves it by SCROLL_STEP pixels without
+-- a new build. The window keeps its height while it scrolls (08.12.2026, CurseForge: "jumping window sizes").
+local SCROLL_CAP, SCROLL_STEP = 80, 24
 -- (07.11.2026, Daniel: "liste so lang, dass ich unten keinen reiter mehr zum verschieben habe ... da müssen wir ein max
 -- einbauen") the list never runs past the screen: when the window's bottom (with its size handle) would leave the
 -- screen, fewer quests show (the rest under "+n more", the wheel scrolls). Not saved; it only ever shrinks while the
@@ -1333,7 +1332,6 @@ local function CapToScreen(shown)
     if over > 0 then
       local per = math.max(ROW, (top - bottom) / (shown + 2)) -- rough height of one quest with its lines
       screenCap = math.max(1, shown - math.max(1, math.ceil(over / per)))
-      stickyH = nil
       lastSig = nil
       ns.QueueRefresh("tracker")
     end
@@ -1420,16 +1418,24 @@ function ns.TrackerItemSpots(fn)
   local point, x = "TOPRIGHT", left - ITEM_GAP
   if x - size < 0 then point, x = "TOPLEFT", right + ITEM_GAP end
   local last
+  -- (09.12.2026) the scroll zone: its rows stand higher by the offset; a button that would stick out of the view waits
+  local off, zTop, zH = 0, nil, nil
+  if panel.GetScroll then
+    local o, _, t, vh = panel:GetScroll()
+    off, zTop, zH = tonumber(o) or 0, t, vh
+  end
   for i = 1, itemRowN do
     local r = itemRows[i]
     local f = r.frame
     if f._inUse and f._y and f:IsShown() then
       local h = tonumber(f._h) or 0
+      local fy = f._y - (f._scroll and off or 0)
+      local inView = not (f._scroll and zTop and zH) or (fy >= zTop - 2 and fy + math.min(h, size) <= zTop + zH + 2)
       -- a row as high as the button or higher: near its top (a Don row: in its middle); a lower one: the button starts
       -- a little above it and reaches into the row below, the quest's first objective
-      local y = top - f._y + (h >= size and -math.min(4, (h - size) / 2) or 2)
+      local y = top - fy + (h >= size and -math.min(4, (h - size) / 2) or 2)
       if last and y > last - 1 then y = last - 1 end -- never over the button above
-      if fn(r.questID, r.itemID, x, y, point) then last = y - size end
+      if inView and fn(r.questID, r.itemID, x, y, point) then last = y - size end
     end
   end
   local ps = ns.Num(ns.Value(panel.GetEffectiveScale, panel)) or 1
@@ -2216,16 +2222,18 @@ function DG.Sections(inst, count, budget)
   local function More(n)
     if n > 0 then Style.Row(panel):SetText(L["+%d more quests"]:format(n), Game() and GAME_DONE or HINT):SetIndent(ind) end
   end
+  -- (09.12.2026) each quest row is a unit of the scroll zone (the view counts them like the log's quests)
+  local function Unit() if panel.ScrollUnit then panel:ScrollUnit() end end
   if Head(L["Can be picked up"], "dpick", #p.inside + #p.missed) then
     local over = 0
-    for _, id in ipairs(p.inside) do if used < budget then PickRow(id, false, ind) used = used + 1 else over = over + 1 end end
-    for _, id in ipairs(p.missed) do if used < budget then PickRow(id, true, ind) used = used + 1 else over = over + 1 end end
+    for _, id in ipairs(p.inside) do if used < budget then Unit() PickRow(id, false, ind) used = used + 1 else over = over + 1 end end
+    for _, id in ipairs(p.missed) do if used < budget then Unit() PickRow(id, true, ind) used = used + 1 else over = over + 1 end end
     More(over)
   end
   -- (21.11.2026) the turned in ones in green, last
   if Head(L["Done"], "ddone", #p.done) then
     local over = 0
-    for _, id in ipairs(p.done) do if used < budget then DG.DoneRow(id, ind) used = used + 1 else over = over + 1 end end
+    for _, id in ipairs(p.done) do if used < budget then Unit() DG.DoneRow(id, ind) used = used + 1 else over = over + 1 end end
     More(over)
   end
   return used
@@ -2283,7 +2291,7 @@ local function Build()
   -- rebuild only when something we show changed (distances in steps of 10 yards)
   sigN, progSigN = 0, 0
   if P.dps then P.Mark("focus") end
-  Put(Mode()) Put(ns.db.trackerSortLevel) Put(focusID) Put(ns.GuideActive()) Put(Limit()) Put(scrollSkip) Put(panel._width)
+  Put(Mode()) Put(ns.db.trackerSortLevel) Put(focusID) Put(ns.GuideActive()) Put(Limit()) Put(panel._width)
   Put(ns.db.trackerGreyOpen) Put(ns.db.trackerHideGrey) Put(ns.db.trackerHiddenOpen) Put(ns.db.xpBar)
   -- (12.11.2026) the item buttons: an item in the bags that starts a quest has a row of its own
   local starter, starterQuest
@@ -2382,16 +2390,25 @@ local function Build()
   panel:ClearRows()
   local width = (panel._width or 300) - 16
   -- (Daniel 12.10.: make the window bigger or smaller) how many quests the list shows (the handle, down and up)
-  local left = Limit() or math.huge
+  -- (09.12.2026) with the scroll zone all quests are built, the view shows Limit() of them; without it (an older
+  -- DonCore) Limit() quests as before
+  local zoned = panel.BeginScroll and true or false
+  local view = Limit()
+  local left = zoned and SCROLL_CAP or (view or math.huge)
   local more = 0
-  -- (20.10., Daniel) the mouse wheel on the list scrolls it: the first quests are skipped (not counted as "more")
   local modeKey = Mode() .. (ns.db.trackerSortLevel and "L" or "")
-  if scrollMode ~= modeKey then scrollMode, scrollSkip, stickyH = modeKey, 0, nil end
-  local skip, skipped, shown = scrollSkip, 0, 0
+  if scrollMode ~= modeKey then
+    scrollMode = modeKey
+    if panel.SetScrollOffset then panel:SetScrollOffset(0) end
+  end
+  local shown = 0
   local dgUsed = 0 -- (22.11.2026) rows of the dungeon's sections (count for the screen cap)
   local function Take()
-    if skip > 0 then skip, skipped = skip - 1, skipped + 1 return false end
-    if left > 0 then left, shown = left - 1, shown + 1 return true end
+    if left > 0 then
+      left, shown = left - 1, shown + 1
+      if zoned then panel:ScrollUnit() end
+      return true
+    end
     more = more + 1
     return false
   end
@@ -2445,6 +2462,7 @@ local function Build()
   -- (12.11.2026, Daniel at level 27 in Northshire, the quests around him not in "Nearby": "nearby low leavel quest zeigt
   -- er gar nicht an?"; he chose: the near ones always on top) in the tab "Nearby" a grey or finished quest within
   -- 300 yards is listed by its distance like the others; farther ones stay folded (grey) or below (finished)
+  if zoned then panel:SetScrollView(view) panel:BeginScroll() end
   local nearTab = Mode() == "near"
   local greys, hiddenQ, rest = {}, {}, {}
   for _, e in ipairs(list) do
@@ -2562,12 +2580,12 @@ local function Build()
     Group(L["Nearby"], others, "near")
     Group(L["Ready to turn in"], done, "done")
     if more > 0 then Style.Row(panel):SetText(L["+%d more quests"]:format(more), B.textHint or "textHint"):SetIndent(FoldS.IND) end
-    if skipped > 0 then Style.Row(panel):SetText(L["%d quests above (scroll up)"]:format(skipped), B.textHint or "textHint") end
     scrollMore = more
     if dOn then dgUsed = dg.Sections(dInst, #dg.buf, left) or 0 end -- (21.11.2026) "Can be picked up" below the dungeon's quests; (22.11.) within the rows left
     FoldedHeads()
     Greys()
     HiddenLine()
+    if zoned then panel:EndScroll() end
     if n > 0 then
       nearbyRow, nearbyB = Style.Row(panel), best and math.floor(best / 10)
       P.nearN = n
@@ -2637,32 +2655,19 @@ local function Build()
      end
     end
     if more > 0 then Style.Row(panel):SetText(L["+%d more quests"]:format(more), B.textHint or "textHint"):SetIndent(ns.db.trackerSortLevel and 0 or FoldS.IND) end
-    if skipped > 0 then Style.Row(panel):SetText(L["%d quests above (scroll up)"]:format(skipped), B.textHint or "textHint") end
     scrollMore = more
     if dOn then dgUsed = dg.Sections(dInst, #dg.buf, left) or 0 end -- (21.11.2026) "Can be picked up" below the dungeon's quests; (22.11.) within the rows left
     FoldedHeads()
     Greys()
     HiddenLine()
   end
-  P.rowsAll = skipped + shown + more -- (22.11.2026) quests and folded heads, where the handle starts and ends
-  do -- the list got shorter: scroll back
-    local lines = Limit()
-    local total = skipped + ((lines or math.huge) - left) + more
-    if lines and scrollSkip > math.max(0, total - lines) then
-      scrollSkip = math.max(0, total - lines)
-      ns.QueueRefresh("tracker")
-    end
-  end
+  if zoned then panel:EndScroll() end -- (09.12.2026) the rows below (footer) stand under the scroll zone
+  P.rowsAll = shown + more -- (22.11.2026) quests and folded heads, where the handle starts and ends
   Extras()
   Footer()
   if P.dps then P.Mark("draw") end
-  if not (scrollSkip > 0 or scrollMore > 0) then stickyH = nil end
-  panel:Relayout()
-  if scrollSkip > 0 or scrollMore > 0 then
-    local h = ns.Num(ns.Value(panel.GetHeight, panel))
-    if h and not (panel.IsCollapsed and panel:IsCollapsed()) then stickyH = math.max(stickyH or 0, h) end
-  end
-  CapToScreen(shown + dgUsed)
+  panel:Relayout() -- (09.12.2026) the scroll zone keeps its offset; a shorter list moves it back up (DonCore)
+  CapToScreen(math.min(shown, view or shown) + dgUsed)
   if P.dps then P.Mark("layout") end
   if ns.SyncListItems then ns.SyncListItems() end -- (12.11.2026) the item buttons to their new rows (not in a fight)
   if P.dps then P.Mark("items") end
@@ -2900,7 +2905,6 @@ local function ApplySize(w, lines, total)
     if total and lines >= total then lines = nil end -- past the last: all of them
   end
   ns.db.trackerLines = lines
-  stickyH = nil
   if panel._width ~= w then panel:SetPanelWidth(w) end
   lastSig = nil
   Build()
@@ -3066,18 +3070,6 @@ local function Create()
     end,
     onClose = CloseList,
   })
-  -- (08.12.2026) the kept height while the list scrolls (stickyH): the layout's SetHeight never goes below it; folded,
-  -- the head alone as before
-  do
-    local SetH = panel.SetHeight
-    panel.SetHeight = function(self, h, ...)
-      if stickyH and tonumber(h) and h < stickyH and not (self.IsCollapsed and self:IsCollapsed()) then
-        h = stickyH
-        if self._body and self._body.SetHeight and self._headerH then self._body:SetHeight(h - self._headerH) end
-      end
-      return SetH(self, h, ...)
-    end
-  end
   if panel._header and panel._header.EnableMouseWheel then
     panel._header:EnableMouseWheel(true)
     panel._header:SetScript("OnMouseWheel", WheelAlpha)
@@ -3092,13 +3084,13 @@ local function Create()
   -- (20.10., Daniel) the mouse wheel on the list: scroll through the quests when not all fit (the header's wheel stays the opacity)
   if panel.EnableMouseWheel then
     panel:EnableMouseWheel(true)
+    -- (09.12.2026, Daniel: like a document) the wheel moves the scroll zone by pixels, no new build; the item buttons
+    -- follow their rows (out of a fight; in one they wait as when the list changes)
     panel:SetScript("OnMouseWheel", function(_, delta)
-      -- (08.12.2026, CurseForge: "an option to enable \"Natural Scrolling\" for the quest list") the wheel the other way
-      if ns.db.trackerNaturalScroll then delta = -delta end
-      if delta < 0 and scrollMore > 0 then scrollSkip = scrollSkip + 1
-      elseif delta > 0 and scrollSkip > 0 then scrollSkip = scrollSkip - 1
-      else return end
-      ns.UpdateTracker(true)
+      if not (panel.ScrollBy and tonumber(delta)) then return end
+      if panel:ScrollBy(-delta * SCROLL_STEP) then
+        if ns.SyncListItems then ns.SyncListItems() end
+      end
     end)
   end
   ns.TrackerAttachGrip()

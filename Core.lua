@@ -14,8 +14,6 @@ if type(ns.defaults) == "table" and ns.defaults.blizzLook == nil then ns.default
 -- (17.11.2026) the look of the quest list as one number for the dropdown in the game's settings (Tracker.lua
 -- ns.TrackerLook; set from trackerPlain/trackerGame/trackerGameBox at every start)
 if type(ns.defaults) == "table" and ns.defaults.trackerLook == nil then ns.defaults.trackerLook = 1 end
--- (08.12.2026) natural scrolling of the quest list (Tracker.lua), off; here so that no DonData release is needed
-if type(ns.defaults) == "table" and ns.defaults.trackerNaturalScroll == nil then ns.defaults.trackerNaturalScroll = false end
 function ns.LookKit()
   local Core = LibStub("DonCore-1.0")
   local Kit = Core:Get("Kit", 16)

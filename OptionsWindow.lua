@@ -36,7 +36,7 @@ local TABS = {
     -- (25.10., Daniel: "you cannot tell at first sight which option is for the list and which for the arrow") headers
     main = { "header:Quest list", "tracker",
       "header:Direction arrow", "wayMode" },
-    more = { "header:Quest list", "trackerHideGrey", "trackerNaturalScroll",
+    more = { "header:Quest list", "trackerHideGrey",
       "header:Direction arrow", "arrowLocked", "button:arrow",
       "header:Targeting and waypoints", "targetButton", "exportTomTom" } },
   -- (12.11.2026, Daniel: "einen Reiter ... der nur das Aussehen von Questdon inne hat. Also Liste, Pins, XP Leiste",

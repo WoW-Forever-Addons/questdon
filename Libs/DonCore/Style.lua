@@ -1,4 +1,4 @@
-local Style = LibStub("DonCore-1.0"):NewModule("Style", 19)
+local Style = LibStub("DonCore-1.0"):NewModule("Style", 20)
 
 ---------------------------------------------------------------------------
 -- Style kit, DonCore module "Style" (minor 5; Style.VERSION = 3 is the kit's own version), see DESIGN.md.
@@ -8,6 +8,10 @@ local Style = LibStub("DonCore-1.0"):NewModule("Style", 19)
 -- the get/set callbacks the caller passes in.
 -- (minor 4, 30.10.2026) Style:ForAddon() gives an addon a kit of its own (own COLORS, BOOK, DEFAULT_ALPHA, PAL,
 -- onError): for an addon that changes the kit's colours or fields (Guildon's Theme.lua), so the others keep theirs.
+-- (minor 20, 09.12.2026, Questdon's quest list, Daniel: "nicht direkt eine ganze Quest weiterspringt ... als würde man an
+-- einem Dokument scrollen") a scroll zone in a panel: the items added between panel:BeginScroll() and panel:EndScroll()
+-- lie in a ScrollFrame that clips them; panel:SetScrollView(n) shows the first n units (panel:ScrollUnit() marks where
+-- the next unit starts, e.g. a quest), panel:ScrollBy(px) moves by pixels without a new layout.
 -- (minor 5, 02.11.2026) Style.Panel header buttons with donOptions = "<Addon>": the cog of DonCore's one options window
 -- (symbol, click, tooltip from the Options module). A new minor so an older copy of minor 4 never wins over it.
 -- (minor 6, 02.11.2026, StyleKit 2 step 4 with Questdon) opts.look = "don": a panel in the Don style (the colours of
@@ -834,6 +838,10 @@ end
 -- keep it hidden when the panel is collapsed with kept items and this one is
 -- not among the first collapseKeep entries.
 local function EnterItem(panel, item)
+  -- (minor 20) inside panel:BeginScroll() ... EndScroll() the item belongs to the scroll zone
+  item._scroll = panel._scrollOpen or nil
+  item._scrollUnit = panel._scrollOpen and panel._unitNext or nil
+  panel._unitNext = nil
   if panel._collapsed and panel._keepMode then
     local n, kept = tonumber(panel._collapseKeep) or 0, false
     if n > 0 then
@@ -1257,22 +1265,67 @@ function Style.Relayout(panel)
   end
   panel._body:Show()
   local y, first, allOk = S.padY, true, true
+  -- (minor 20) the scroll zone: its items lie in a ScrollFrame from zoneTop on, zy counts inside it; the view is as
+  -- high as the first SetScrollView units, the rest is reached with ScrollBy
+  local zone = panel._scrollSF
+  local zoneTop, zy, cut, units, zoneDone = nil, 0, nil, 0, false
+  local function CloseZone()
+    if not zoneTop or zoneDone then return end
+    zoneDone = true
+    local full = max(1, zy)
+    local view = min(full, cut or full)
+    panel._scrollTop, panel._scrollViewH, panel._scrollFullH = zoneTop, view, full
+    panel._scrollMax = max(0, full - view)
+    panel._scrollY = min(max(0, tonumber(panel._scrollY) or 0), panel._scrollMax)
+    zone:ClearAllPoints()
+    zone:SetPoint("TOPLEFT", panel._body, "TOPLEFT", 0, -zoneTop)
+    zone:SetSize(width, view)
+    panel._scrollChild:SetSize(width, full)
+    Call(zone, "SetVerticalScroll", panel._scrollY)
+    zone:Show()
+    y = zoneTop + view
+  end
   for _, item in ipairs(panel._order) do
     if item._inUse and item:IsShown() then
       local gap = item._gapBefore
       if gap == nil then gap = first and 0 or (item._kind == "header" and S.section or S.rowGap) end
-      y = y + gap
       local x, w = 0, width
       if item._inset then x, w = S.padX, width - 2 * S.padX end
+      local inZone = item._scroll and not zoneDone and Style.ScrollZone(panel)
+      if inZone then
+        zone = panel._scrollSF
+        if not zoneTop then y = y + gap; zoneTop = y else
+          if item._scrollUnit and panel._scrollView and units == panel._scrollView and not cut then cut = zy end
+          zy = zy + gap
+        end
+        if item._scrollUnit then units = units + 1 end
+      else
+        CloseZone()
+        y = y + gap
+      end
       local h, ok = item._layout(item, w)
       if not ok then allOk = false end
+      local parent = inZone and panel._scrollChild or panel._body
+      if item:GetParent() ~= parent then item:SetParent(parent) end
       item:ClearAllPoints()
-      item:SetPoint("TOPLEFT", panel._body, "TOPLEFT", x, -y)
-      item:SetSize(w, h)
-      item._y, item._h, item._x = y, h, x
-      y = y + h
+      if inZone then
+        item:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -zy)
+        item:SetSize(w, h)
+        item._y, item._h, item._x = zoneTop + zy, h, x
+        zy = zy + h
+      else
+        item:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
+        item:SetSize(w, h)
+        item._y, item._h, item._x = y, h, x
+        y = y + h
+      end
       first = false
     end
+  end
+  CloseZone()
+  if not zoneTop then
+    panel._scrollTop, panel._scrollViewH, panel._scrollFullH, panel._scrollMax = nil, nil, nil, 0
+    if zone then zone:Hide() end
   end
   y = y + S.padY + (panel._grip and Style.GRIP_SPACE or 0)
   -- (minor 7) a fixed height (SetFixedHeight): the content marked fill (Style.Content opts.fill) takes what is left, the
@@ -1289,7 +1342,7 @@ function Style.Relayout(panel)
         local after = false
         for _, item in ipairs(panel._order) do
           if item == fill then after = true
-          elseif after and item._inUse and item:IsShown() then
+          elseif after and item._inUse and item:IsShown() and not item._scroll then
             item._y = item._y + d
             item:ClearAllPoints()
             item:SetPoint("TOPLEFT", panel._body, "TOPLEFT", item._x or 0, -item._y)
@@ -2489,6 +2542,7 @@ function PanelMethods:ClearRows()
     item._collapseHidden = nil
   end
   self._order = {}
+  self._scrollOpen, self._unitNext = nil, nil
   self._retries = 0
   Style.RequestRelayout(self)
   return self
@@ -2520,6 +2574,43 @@ function PanelMethods:SetTooltipAnchor(anchor)
 end
 
 function PanelMethods:Relayout() return Style.Relayout(self) end
+
+-- (minor 20) the scroll zone (see the head of the file). Style.ScrollZone(panel) makes its frames once.
+function Style.ScrollZone(panel)
+  if panel._scrollSF then return panel._scrollSF end
+  local ok, sf = pcall(CreateFrame, "ScrollFrame", nil, panel._body)
+  if not ok or not sf then return nil end
+  local child = CreateFrame("Frame", nil, sf)
+  child:SetSize(1, 1)
+  Call(sf, "SetScrollChild", child)
+  panel._scrollSF, panel._scrollChild = sf, child
+  return sf
+end
+function PanelMethods:BeginScroll() self._scrollOpen = true return self end
+function PanelMethods:EndScroll() self._scrollOpen, self._unitNext = nil, nil return self end
+-- the next item that enters starts a unit (the view counts units)
+function PanelMethods:ScrollUnit() if self._scrollOpen then self._unitNext = true end return self end
+-- n units in the view (nil: all of them)
+function PanelMethods:SetScrollView(n)
+  n = tonumber(n)
+  n = n and max(1, floor(n)) or nil
+  if n ~= self._scrollView then self._scrollView = n Style.RequestRelayout(self) end
+  return self
+end
+-- the zone's offset in pixels (0 = top); true when it moved
+function PanelMethods:SetScrollOffset(px)
+  local m = tonumber(self._scrollMax) or 0
+  local v = min(max(0, floor((tonumber(px) or 0) + 0.5)), m)
+  if v == (self._scrollY or 0) then return false end
+  self._scrollY = v
+  if self._scrollSF then Call(self._scrollSF, "SetVerticalScroll", v) end
+  return true
+end
+function PanelMethods:ScrollBy(px) return self:SetScrollOffset((self._scrollY or 0) + (tonumber(px) or 0)) end
+-- offset, the most it can scroll, the zone's top in the body (nil without a zone) and the view's height
+function PanelMethods:GetScroll()
+  return self._scrollY or 0, tonumber(self._scrollMax) or 0, self._scrollTop, self._scrollViewH
+end
 
 -- opts: title, width, get(key), set(key, value), close (bool), collapse (bool),
 -- onClose(panel), onCollapse(panel, collapsed), buttons ({ kind, onClick, tooltip, hint }),

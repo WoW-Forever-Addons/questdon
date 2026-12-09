@@ -1,5 +1,11 @@
 # Changes
 
+## 1.13.4
+
+- **Smooth scrolling in the quest list:** the mouse wheel now moves the list a little at a time, like a document, instead of jumping a whole quest. Quests at the top and bottom can show cut off while you scroll, the window keeps its height, and the quest item buttons follow their quests.
+- The "Natural scrolling" switch from 1.13.3 is gone again: the wheel scrolls down when you turn it down.
+- Shared Don library updated (scroll area for lists).
+
 ## 1.13.3
 
 - **Blood of Heroes on the map:** the places of Blood of Heroes in the Western and Eastern Plaguelands now show on the world map, with the item's icon. Mouse over: what it is; click: the arrow leads you there. Classic spawn points, they may differ in WoW Forever. Shift-right-click a pin to hide them all; switch "Blood of Heroes on the map" (options, Map) brings them back. Needs DonData 1.9.3.
