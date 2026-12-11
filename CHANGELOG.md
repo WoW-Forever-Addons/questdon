@@ -1,5 +1,9 @@
 # Changes
 
+## 1.13.6
+
+- **No stutter while resizing the quest list:** dragging the size handle at the bottom right rebuilt the whole list in every frame the width moved by a pixel, which could cost 15 to 50 ms a frame for as long as you dragged. It now rebuilds at most ten times a second, and the final size is applied when you let go.
+
 ## 1.13.5
 
 - **Quest list no longer closes by accident:** in the game look the buttons in the list's head stay hidden until the mouse is over it, but they could still be clicked. When the game stuttered, a click next to the fold button could hit the unseen X and close the list. Hidden buttons now take no clicks.

@@ -2911,6 +2911,26 @@ local function ApplySize(w, lines, total)
 end
 ns.TrackerApplySize = ApplySize -- (tests)
 
+-- (11.12.2026, Daniel's DonMonitor report: Questdon 15 to 50 ms in 37 frames in a row, Feralas 08:26:31, no slow call
+-- noted) dragging the handle built the whole list anew in every frame the width moved by a pixel, outside every
+-- SafeCall. Now at most every DRAG_EVERY seconds; a change in between waits (pending) and the release applies it.
+local DRAG_EVERY = 0.1
+local function DragStep(self, final)
+  local d = self._drag
+  if not d then return end
+  local cx, cy = Cursor()
+  local w = math.floor(d.w + (cx - d.x) + 0.5)
+  local lines = d.lines + math.floor((d.y - cy) / ROW + 0.5)
+  w = docked and (panel._width or w) or math.max(MIN_W, math.min(MAX_W, w))
+  local cur = tonumber(ns.db.trackerLines) or d.total
+  local want = (lines >= d.total) and d.total or math.max(1, lines)
+  if w == panel._width and want == cur then d.pending = nil return end
+  local now = tonumber(GetTime and GetTime()) or 0
+  if not final and d.at and now - d.at < DRAG_EVERY then d.pending = true return end
+  d.at, d.pending = now, nil
+  ApplySize(w, lines, d.total)
+end
+
 function ns.TrackerAttachGrip()
   if grip or not panel then return grip end
   grip = CreateFrame("Button", "QuestdonTrackerGrip", panel)
@@ -2945,20 +2965,11 @@ function ns.TrackerAttachGrip()
     -- quests: the handle starts from all of them. It started from 0 before (math.huge - math.huge), so the first drag,
     -- even one only in width, cut the list to 1 quest.
     self._drag = { x = x, y = y, w = panel._width or TrackerWidth(), lines = Limit() or total, total = total }
-    self:SetScript("OnUpdate", function()
-      local d = self._drag
-      if not d then return end
-      local cx, cy = Cursor()
-      local w = math.floor(d.w + (cx - d.x) + 0.5)
-      local lines = d.lines + math.floor((d.y - cy) / ROW + 0.5)
-      w = docked and (panel._width or w) or math.max(MIN_W, math.min(MAX_W, w))
-      local cur = tonumber(ns.db.trackerLines) or d.total
-      local want = (lines >= d.total) and d.total or math.max(1, lines)
-      if w ~= panel._width or want ~= cur then ApplySize(w, lines, d.total) end
-    end)
+    self:SetScript("OnUpdate", function() DragStep(self) end)
   end)
   grip:SetScript("OnMouseUp", function(self)
     self:SetScript("OnUpdate", nil)
+    if self._drag and self._drag.pending then DragStep(self, true) end
     self._drag = nil
   end)
   if panel.SetGrip then panel:SetGrip(grip) end -- (18.10.) hidden while folded, its own space
