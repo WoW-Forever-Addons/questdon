@@ -1,5 +1,9 @@
 # Changes
 
+## 1.13.7
+
+- **Only quests of a level range:** a new switch in the options (Map, More settings) with two sliders "From level" and "To level". While it is on, the world map, the minimap and the dungeon list show only quests whose level lies in that range, whatever your own level is, so you can finish level 1 to 12 completely before you move on to 12 to 20. Quests above your own level still wait until you reach it. Off by default. Needs DonData 1.10.3.
+
 ## 1.13.6
 
 - **No stutter while resizing the quest list:** dragging the size handle at the bottom right rebuilt the whole list in every frame the width moved by a pixel, which could cost 15 to 50 ms a frame for as long as you dragged. It now rebuilds at most ten times a second, and the final size is applied when you let go.

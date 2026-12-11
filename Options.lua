@@ -44,6 +44,11 @@ local PAGES = {
     { header = "Available quests" },
     { key = "availablePins", name = "Show available quests on the map", tip = "Yellow ! for quests you can pick up now: level, faction, race, class and previous quests are checked. Data from All The Things plus what Questdon learned. Skipped where Forever Quest Pins already shows the quest.", onChange = RefreshPins },
     { key = "showLowLevel", name = "Also show low level quests", tip = "Shows quests far below your level too.", parent = "availablePins", onChange = RefreshPins },
+    -- (11.12.2026, CurseForge Miako: "display only the quests for specific level ranges, for example 1-12, then 12-20",
+    -- Daniel chose a fixed range from/to) DonData QuestData.lua ns.LevelHidden
+    { key = "levelRange", name = "Only quests of a level range", tip = "Shows only quests whose level lies in the range below, whatever your own level is, so you can finish one range before the next. Quests above your level still wait until you reach it. While on, it replaces the low level switch above.", parent = "availablePins", onChange = RefreshPins },
+    { key = "levelRangeMin", kind = "slider", name = "From level", tip = "The lowest quest level shown.", min = 1, max = 60, step = 1, format = Levels, parent = "levelRange", onChange = RefreshPins },
+    { key = "levelRangeMax", kind = "slider", name = "To level", tip = "The highest quest level shown.", min = 1, max = 60, step = 1, format = Levels, parent = "levelRange", onChange = RefreshPins },
     -- (1.24) replaces "Quests without a level count as low level" (the setting is dropped, see Core.lua)
     -- (1.0) event quests and "confirmed only"
     -- (1.25) no second "!" where the game draws its own

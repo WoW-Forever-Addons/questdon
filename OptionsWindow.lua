@@ -29,7 +29,8 @@ local TABS = {
     -- (10.11.2026, Daniel: the whole proposal) 25 main switches down to 18, 56 controls down to 47
     -- (03.12.2026) rares on the map (RarePins.lua) up front (05.12.2026, Daniel: no herb and ore nodes for now)
     main = { "availablePins", "objectivePins", "learnPins", "minimapPins", "servicePins", "rarePins", "objectPins" },
-    more = { "showLowLevel", "objectivePinsTrackedOnly", "hideGamePOIs", "dungeonPins",
+    -- (11.12.2026, CurseForge Miako, Daniel chose from/to) the level range right under the low level quests
+    more = { "showLowLevel", "levelRange", "levelRangeMin", "levelRangeMax", "objectivePinsTrackedOnly", "hideGamePOIs", "dungeonPins",
       "nameplateIcons", "minimapTrackedOnly", "minimapButton" } },
   { key = "list", title = "Quest list and arrow", pic = "opt_list",
     text = "Your quests in Questdon's list with a compass, and the arrow that leads you to the next objective.",

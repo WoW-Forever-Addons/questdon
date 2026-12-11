@@ -75,6 +75,12 @@ L["Show available quests on the map"] = "Mostrar misiones disponibles en el mapa
 L["Show turn-ins on the map"] = "Mostrar puntos de entrega en el mapa"
 L["Show quest mobs and objectives on the map"] = "Mostrar enemigos y objetivos de misión en el mapa"
 L["Shows quests far below your level too."] = "Muestra también misiones muy por debajo de tu nivel."
+L["Only quests of a level range"] = "Solo misiones de un rango de niveles"
+L["Shows only quests whose level lies in the range below, whatever your own level is, so you can finish one range before the next. Quests above your level still wait until you reach it. While on, it replaces the low level switch above."] = "Muestra solo las misiones cuyo nivel está en el rango de abajo, sea cual sea tu nivel, para que puedas terminar un rango antes del siguiente. Las misiones por encima de tu nivel siguen esperando hasta que lo alcances. Mientras está activado, sustituye a «Mostrar también misiones de nivel bajo»."
+L["From level"] = "Desde el nivel"
+L["To level"] = "Hasta el nivel"
+L["The lowest quest level shown."] = "El nivel de misión más bajo que se muestra."
+L["The highest quest level shown."] = "El nivel de misión más alto que se muestra."
 L["A ? where you hand in a finished quest: where you turned it in before (also on other characters), what other Questdon players reported, or the turn-in NPC of the quest data. Not where the game shows its own ?."] = "Un ? donde entregas una misión completada: donde ya la entregaste antes (también con otros personajes), lo que han indicado otros jugadores de Questdon o el PNJ de entrega de los datos de misiones. No donde el juego ya muestra su propio ?."
 L["Yellow ! for quests you can pick up now: level, faction, race, class and previous quests are checked. Data from All The Things plus what Questdon learned. Skipped where Forever Quest Pins already shows the quest."] = "Un ! amarillo en las misiones que puedes aceptar ahora: se comprueban nivel, facción, raza, clase y misiones previas. Datos de All The Things más lo que ha aprendido Questdon. No aparece donde Forever Quest Pins ya muestra la misión."
 

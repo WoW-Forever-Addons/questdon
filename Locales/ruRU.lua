@@ -75,6 +75,12 @@ L["Show available quests on the map"] = "Показывать доступные
 L["Show turn-ins on the map"] = "Показывать места сдачи на карте"
 L["Show quest mobs and objectives on the map"] = "Показывать противников и цели заданий на карте"
 L["Shows quests far below your level too."] = "Показывает и задания намного ниже вашего уровня."
+L["Only quests of a level range"] = "Только задания из диапазона уровней"
+L["Shows only quests whose level lies in the range below, whatever your own level is, so you can finish one range before the next. Quests above your level still wait until you reach it. While on, it replaces the low level switch above."] = "Показывает только задания, уровень которых входит в диапазон ниже, каким бы ни был ваш уровень, чтобы вы могли закончить один диапазон перед следующим. Задания выше вашего уровня по-прежнему ждут, пока вы его не достигнете. Пока включено, заменяет «Показывать и низкоуровневые задания»."
+L["From level"] = "С уровня"
+L["To level"] = "До уровня"
+L["The lowest quest level shown."] = "Самый низкий показываемый уровень задания."
+L["The highest quest level shown."] = "Самый высокий показываемый уровень задания."
 L["A ? where you hand in a finished quest: where you turned it in before (also on other characters), what other Questdon players reported, or the turn-in NPC of the quest data. Not where the game shows its own ?."] = "Знак ? там, где сдается выполненное задание: где вы уже сдавали его (в том числе другими персонажами), что сообщили другие игроки с Questdon, или NPC для сдачи из данных заданий. Не там, где игра уже показывает свой ?."
 L["Yellow ! for quests you can pick up now: level, faction, race, class and previous quests are checked. Data from All The Things plus what Questdon learned. Skipped where Forever Quest Pins already shows the quest."] = "Желтый ! для заданий, которые можно принять сейчас: проверяются уровень, фракция, раса, класс и предыдущие задания. Данные All The Things и то, что запомнил Questdon. Не показывается там, где задание уже показывает Forever Quest Pins."
 

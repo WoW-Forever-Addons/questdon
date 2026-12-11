@@ -75,6 +75,12 @@ L["Show available quests on the map"] = "Afficher les quêtes disponibles sur la
 L["Show turn-ins on the map"] = "Afficher les lieux de remise sur la carte"
 L["Show quest mobs and objectives on the map"] = "Afficher les monstres et objectifs de quête sur la carte"
 L["Shows quests far below your level too."] = "Affiche aussi les quêtes très en dessous de votre niveau."
+L["Only quests of a level range"] = "Seulement les quêtes d'une tranche de niveaux"
+L["Shows only quests whose level lies in the range below, whatever your own level is, so you can finish one range before the next. Quests above your level still wait until you reach it. While on, it replaces the low level switch above."] = "N'affiche que les quêtes dont le niveau se situe dans la tranche ci-dessous, quel que soit votre niveau, pour finir une tranche avant la suivante. Les quêtes au-dessus de votre niveau attendent toujours que vous l'atteigniez. Tant que c'est activé, remplace « Afficher aussi les quêtes de bas niveau »."
+L["From level"] = "Du niveau"
+L["To level"] = "Au niveau"
+L["The lowest quest level shown."] = "Le niveau de quête le plus bas affiché."
+L["The highest quest level shown."] = "Le niveau de quête le plus haut affiché."
 L["A ? where you hand in a finished quest: where you turned it in before (also on other characters), what other Questdon players reported, or the turn-in NPC of the quest data. Not where the game shows its own ?."] = "Un ? là où vous rendez une quête terminée : là où vous l’avez déjà rendue (y compris avec d’autres personnages), ce que d’autres joueurs de Questdon ont signalé, ou le PNJ de remise des données de quête. Pas là où le jeu affiche déjà son propre ?."
 L["Yellow ! for quests you can pick up now: level, faction, race, class and previous quests are checked. Data from All The Things plus what Questdon learned. Skipped where Forever Quest Pins already shows the quest."] = "Un « ! » jaune pour les quêtes que vous pouvez accepter maintenant : niveau, faction, race, classe et quêtes préalables sont vérifiés. Données d’All The Things et de ce que Questdon a appris. Rien n’est ajouté là où Forever Quest Pins affiche déjà la quête."
 

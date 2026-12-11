@@ -75,6 +75,12 @@ L["Show available quests on the map"] = "수락 가능한 퀘스트를 지도에
 L["Show turn-ins on the map"] = "완료 지점을 지도에 표시"
 L["Show quest mobs and objectives on the map"] = "퀘스트 몬스터와 목표를 지도에 표시"
 L["Shows quests far below your level too."] = "내 레벨보다 훨씬 낮은 퀘스트도 표시합니다."
+L["Only quests of a level range"] = "레벨 범위의 퀘스트만"
+L["Shows only quests whose level lies in the range below, whatever your own level is, so you can finish one range before the next. Quests above your level still wait until you reach it. While on, it replaces the low level switch above."] = "내 레벨과 관계없이 아래 범위에 레벨이 있는 퀘스트만 표시하여 한 범위를 끝낸 뒤 다음 범위로 넘어갈 수 있습니다. 내 레벨보다 높은 퀘스트는 그 레벨에 도달할 때까지 계속 기다립니다. 켜져 있는 동안 \"저레벨 퀘스트도 표시\"를 대신합니다."
+L["From level"] = "시작 레벨"
+L["To level"] = "끝 레벨"
+L["The lowest quest level shown."] = "표시되는 가장 낮은 퀘스트 레벨입니다."
+L["The highest quest level shown."] = "표시되는 가장 높은 퀘스트 레벨입니다."
 L["A ? where you hand in a finished quest: where you turned it in before (also on other characters), what other Questdon players reported, or the turn-in NPC of the quest data. Not where the game shows its own ?."] = "완료한 퀘스트를 보고할 곳에 ?를 표시합니다: 전에 완료 보고한 장소(다른 캐릭터 포함), 다른 Questdon 사용자가 알려 준 장소, 또는 퀘스트 데이터의 완료 NPC. 게임이 직접 ?를 표시하는 곳에는 표시하지 않습니다."
 L["Yellow ! for quests you can pick up now: level, faction, race, class and previous quests are checked. Data from All The Things plus what Questdon learned. Skipped where Forever Quest Pins already shows the quest."] = "지금 수락할 수 있는 퀘스트를 노란색 느낌표(!)로 표시합니다. 레벨, 진영, 종족, 직업, 선행 퀘스트를 확인합니다. All The Things의 데이터에 Questdon이 학습한 정보를 더해 사용합니다. Forever Quest Pins가 이미 표시하는 퀘스트는 건너뜁니다."
 

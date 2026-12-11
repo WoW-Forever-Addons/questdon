@@ -74,6 +74,12 @@ L["Show available quests on the map"] = "Verfügbare Quests auf der Karte zeigen
 L["Show turn-ins on the map"] = "Abgabeorte auf der Karte zeigen"
 L["Show quest mobs and objectives on the map"] = "Questgegner und Questziele auf der Karte zeigen"
 L["Shows quests far below your level too."] = "Zeigt auch Quests weit unter deinem Level."
+L["Only quests of a level range"] = "Nur Quests einer Stufenspanne"
+L["Shows only quests whose level lies in the range below, whatever your own level is, so you can finish one range before the next. Quests above your level still wait until you reach it. While on, it replaces the low level switch above."] = "Zeigt nur Quests, deren Stufe in der Spanne unten liegt, egal welche Stufe du hast. So schließt du eine Spanne ab, bevor die nächste kommt. Quests über deiner Stufe warten weiter, bis du sie erreichst. Solange es an ist, ersetzt es \"Auch niedrigstufige Quests zeigen\"."
+L["From level"] = "Von Stufe"
+L["To level"] = "Bis Stufe"
+L["The lowest quest level shown."] = "Die niedrigste gezeigte Queststufe."
+L["The highest quest level shown."] = "Die höchste gezeigte Queststufe."
 L["A ? where you hand in a finished quest: where you turned it in before (also on other characters), what other Questdon players reported, or the turn-in NPC of the quest data. Not where the game shows its own ?."] = "Ein ? dort, wo du eine fertige Quest abgibst: wo du sie schon einmal abgegeben hast (auch mit anderen Charakteren), was andere Questdon-Spieler gemeldet haben, oder der Abgabe-NPC aus den Questdaten. Nicht dort, wo das Spiel selbst ein ? zeigt."
 L["Yellow ! for quests you can pick up now: level, faction, race, class and previous quests are checked. Data from All The Things plus what Questdon learned. Skipped where Forever Quest Pins already shows the quest."] = "Gelbes ! für Quests, die du jetzt annehmen kannst: Level, Fraktion, Volk, Klasse und Vorquests werden geprüft. Daten aus All The Things plus das, was Questdon gelernt hat. Entfällt, wo Forever Quest Pins die Quest schon zeigt."
 
