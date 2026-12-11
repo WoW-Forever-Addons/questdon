@@ -1,4 +1,4 @@
-local Style = LibStub("DonCore-1.0"):NewModule("Style", 20)
+local Style = LibStub("DonCore-1.0"):NewModule("Style", 21)
 
 ---------------------------------------------------------------------------
 -- Style kit, DonCore module "Style" (minor 5; Style.VERSION = 3 is the kit's own version), see DESIGN.md.
@@ -48,6 +48,8 @@ local Style = LibStub("DonCore-1.0"):NewModule("Style", 20)
 -- ui passt") panel:SetGameLook(on): a panel that reads like the game's own lists: no background and frame (as with the
 -- chrome hidden), no mark and no line in the head, the title in the game's gold, the texts with the game's shadow and no
 -- outline. panel:SetButtonsFaded(on): the head's buttons invisible (still clickable) but the fold button.
+-- (minor 21, 11.12.2026, Daniel: the quest list gone in Barrow Deeps with heavy stutter, saved as closed with its X)
+-- panel:SetButtonsFaded(on): the invisible head buttons take no click any more (EnableMouse off while faded).
 ---------------------------------------------------------------------------
 if not Style then return end -- the same or a newer Style is loaded already
 
@@ -2371,7 +2373,12 @@ function PanelMethods:SetButtonsFaded(faded)
   if (self._buttonsFaded or false) == faded then return self end
   self._buttonsFaded = faded
   for _, b in ipairs(self._buttons or {}) do
-    if b ~= self._collapseButton then Call(b, "SetAlpha", faded and 0 or 1) end
+    if b ~= self._collapseButton then
+      Call(b, "SetAlpha", faded and 0 or 1)
+      -- (minor 21, 11.12.2026) an invisible button takes no click: in a stutter it showed late and a click beside the
+      -- fold button hit the unseen X (Daniel's quest list closed itself in Barrow Deeps)
+      Call(b, "EnableMouse", not faded)
+    end
   end
   return self
 end

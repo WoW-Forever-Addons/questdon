@@ -1,5 +1,11 @@
 # Changes
 
+## 1.13.5
+
+- **Quest list no longer closes by accident:** in the game look the buttons in the list's head stay hidden until the mouse is over it, but they could still be clicked. When the game stuttered, a click next to the fold button could hit the unseen X and close the list. Hidden buttons now take no clicks.
+- Closing the list with its X now says in the chat how to bring it back: `/qd list`.
+- Shared Don library updated.
+
 ## 1.13.4
 
 - **Smooth scrolling in the quest list:** the mouse wheel now moves the list a little at a time, like a document, instead of jumping a whole quest. Quests at the top and bottom can show cut off while you scroll, the window keeps its height, and the quest item buttons follow their quests.

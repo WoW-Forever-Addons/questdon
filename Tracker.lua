@@ -3040,6 +3040,8 @@ local function CloseList(p)
   ns.db.trackerShown = false
   ns.SyncArrowWithList() -- (review 4) closed with its X: the arrow shows the way meanwhile
   p:FadeOut()
+  -- (11.12.2026, Daniel: the list gone in Barrow Deeps, only /qd list reset brought it back) say how it comes back
+  ns.Print(L["Quest list closed. /qd list brings it back."])
   ns.After(0.3, function() ApplyBlizzTracker() if ns.ApplyArrowLook then ns.ApplyArrowLook() end end)
 end
 
