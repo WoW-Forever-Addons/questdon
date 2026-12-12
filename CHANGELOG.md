@@ -1,5 +1,11 @@
 # Changes
 
+## 1.14.0
+
+- **Works with OpenMap:** quest givers (!), turn-ins (?), the objectives and areas of your tracked quests, rares, waypoints and NPC walks now stay on OpenMap's seamless map while you zoom and pan, also across zone borders and on the continent. Before, they vanished as soon as OpenMap switched to a neighbouring zone or the continent underneath (thanks bigpaul2222).
+- **OpenMap's menu and dungeon cards:** three Questdon switches in OpenMap's menu (available quests, quest mobs and objectives, rares), and OpenMap's dungeon cards list Questdon's quests for that dungeon. `/qd diag` shows the OpenMap state.
+- **Vendors and trainers on the map (off by default):** repair, food and drink, reagents, ammunition, stable masters, your class trainers and the profession trainers as town symbols with the game's tracking icons. Mouse over: who stands there; click: the arrow leads you there. Switch "Vendors and trainers on the map" (options, Map, Towns). Needs DonData 1.11.0.
+
 ## 1.13.7
 
 - **Only quests of a level range:** a new switch in the options (Map, More settings) with two sliders "From level" and "To level". While it is on, the world map, the minimap and the dungeon list show only quests whose level lies in that range, whatever your own level is, so you can finish level 1 to 12 completely before you move on to 12 to 20. Quests above your own level still wait until you reach it. Off by default. Needs DonData 1.10.3.

@@ -13,16 +13,45 @@ local L = ns.L
 -- own map, not on the continent): no map data provider and no pin template any more, so the symbols are drawn in
 -- combat too. /donmap services switches them off as well.
 ---------------------------------------------------------------------------
+-- (12.12.2026, CurseForge bigpaul2222: "If you addon could add the vendors/professions/townspeople like questie does I
+-- would honestly have no reason to keep questie anymore"; Daniel chose "In Questdon erweitern") Townsfolk as well:
+-- repair, food and drink, reagents, ammunition, stable masters, your class's trainers and the profession trainers, each
+-- with the game's minimap tracking symbol. Their entries carry the NPCs: { kind, x, y, side, "name^title[^profession
+-- letter];...", class token (class trainers) }; several NPCs of one kind on one spot are one symbol, the card names
+-- them all. One more switch for all of them, townsPins, under servicePins (it needs that one, so the map styles and
+-- "Only collect and share data" turn it off with it). Off by default: a capital gets 30 to 45 more symbols, and on a
+-- zone map a town's ten or so lie on top of each other and of the quest givers' "!".
+---------------------------------------------------------------------------
 local SIZE = 16
 local CARD_COLOR = { 0.85, 0.74, 0.52 } -- the stripe of the hover card: warm grey, not a quest colour
 local SPREAD = 0.012 -- two symbols on one spot (Undercity's bank inside the auction house) side by side
+local MAX_NAMES = 10 -- NPCs named on one card, then "and n more"
+local TRACK = "Interface\\Minimap\\Tracking\\"
 local KINDS = {
-  i = { icon = "Interface\\Minimap\\Tracking\\Innkeeper", name = "Inn", global = "MINIMAP_TRACKING_INNKEEPER" },
-  a = { icon = "Interface\\Minimap\\Tracking\\Auctioneer", name = "Auction House", global = "MINIMAP_TRACKING_AUCTIONEER" },
-  f = { icon = "Interface\\Minimap\\Tracking\\FlightMaster", name = "Flight Master", global = "MINIMAP_TRACKING_FLIGHTMASTER" },
-  b = { icon = "Interface\\Minimap\\Tracking\\Banker", name = "Bank", global = "MINIMAP_TRACKING_BANKER" },
+  i = { icon = TRACK .. "Innkeeper", name = "Inn", global = "MINIMAP_TRACKING_INNKEEPER" },
+  a = { icon = TRACK .. "Auctioneer", name = "Auction House", global = "MINIMAP_TRACKING_AUCTIONEER" },
+  f = { icon = TRACK .. "FlightMaster", name = "Flight Master", global = "MINIMAP_TRACKING_FLIGHTMASTER" },
+  b = { icon = TRACK .. "Banker", name = "Bank", global = "MINIMAP_TRACKING_BANKER" },
+  -- (12.12.2026) townsfolk (option townsPins); the symbols as Finddon's, all in Interface\Minimap\Tracking of the client
+  r = { icon = TRACK .. "Repair", name = "Repair", global = "MINIMAP_TRACKING_REPAIR", folk = true },
+  d = { icon = TRACK .. "Food", name = "Food and drink", global = "MINIMAP_TRACKING_VENDOR_FOOD", folk = true },
+  g = { icon = TRACK .. "Reagents", name = "Reagents", global = "MINIMAP_TRACKING_VENDOR_REAGENT", folk = true },
+  m = { icon = TRACK .. "Ammunition", name = "Ammunition", global = "MINIMAP_TRACKING_VENDOR_AMMO", folk = true },
+  s = { icon = TRACK .. "StableMaster", name = "Stable master", global = "MINIMAP_TRACKING_STABLEMASTER", folk = true },
+  c = { icon = TRACK .. "Class", name = "Class trainer", global = "MINIMAP_TRACKING_TRAINER_CLASS", folk = true },
+  p = { icon = TRACK .. "Profession", name = "Profession trainer", global = "MINIMAP_TRACKING_TRAINER_PROFESSION", folk = true },
 }
 ns.SERVICE_KINDS = KINDS -- (tests)
+-- the profession letters of the data (as Finddon's), the name is a text key
+local PROFS = { a = "Alchemy", b = "Blacksmithing", c = "Cooking", e = "Enchanting", g = "Engineering", f = "First Aid",
+  i = "Fishing", h = "Herbalism", l = "Leatherworking", m = "Mining", s = "Skinning", t = "Tailoring" }
+ns.SERVICE_PROFS = PROFS -- (tests)
+if type(ns.defaults) == "table" and ns.defaults.townsPins == nil then ns.defaults.townsPins = false end
+
+-- the texts the code names through a table, for the translation check: L["Repair"] L["Food and drink"] L["Reagents"]
+-- L["Ammunition"] L["Stable master"] L["Class trainer"] L["Profession trainer"] L["Alchemy"] L["Blacksmithing"]
+-- L["Cooking"] L["Enchanting"] L["Engineering"] L["First Aid"] L["Fishing"] L["Herbalism"] L["Leatherworking"]
+-- L["Mining"] L["Skinning"] L["Tailoring"]
 
 -- The name of a kind: ours (translated), the game's tracking name where we have none.
 function ns.ServiceName(kind)
@@ -38,16 +67,25 @@ local function MySide()
   if f == "Alliance" then return "A" elseif f == "Horde" then return "H" end
 end
 
+-- (12.12.2026) the player's class token (WARRIOR ...), nil while the game does not tell it
+local function MyClass()
+  if type(UnitClass) ~= "function" then return nil end
+  local ok, _, token = pcall(UnitClass, "player")
+  return ok and type(token) == "string" and token ~= "" and token or nil
+end
+
 -- The symbols of a map: { { kind = "service", service = "i", x = 0-1, y = 0-1 }, ... }
+-- (12.12.2026) townsfolk only with townsPins; class trainers only of the player's own class (none while it is unknown)
 function ns.ServicePins(mapID)
   local out = {}
   local db = ns.db
   if not (mapID and db and db.servicePins ~= false and type(ns.SERVICES) == "table") then return out end
-  local side = MySide()
+  local side, folk = MySide(), db.townsPins == true
+  local class = folk and MyClass()
   for _, p in ipairs(ns.SERVICES[mapID] or {}) do
     local k = KINDS[p[1]]
-    if k and (p[4] == "N" or not side or p[4] == side) then
-      out[#out + 1] = { kind = "service", service = p[1], x = p[2] / 100, y = p[3] / 100, side = p[4] }
+    if k and (p[4] == "N" or not side or p[4] == side) and (not k.folk or (folk and (p[1] ~= "c" or (class and p[6] == class)))) then
+      out[#out + 1] = { kind = "service", service = p[1], x = p[2] / 100, y = p[3] / 100, side = p[4], npcs = p[5], class = p[6] }
     end
   end
   for i = 1, #out do
@@ -62,12 +100,46 @@ function ns.ServicePins(mapID)
   return out
 end
 
+-- (12.12.2026) a class trainer's heading: "Warrior trainer" in the game's language (as Finddon's)
+local function ClassTrainer(token)
+  local t = rawget(_G, "LOCALIZED_CLASS_NAMES_MALE")
+  local n = type(t) == "table" and type(t[token]) == "string" and t[token] ~= "" and t[token]
+    or (token:sub(1, 1) .. token:sub(2):lower())
+  return L["%s trainer"]:format(n)
+end
+
+-- (12.12.2026) the NPCs of a townsfolk symbol: { { name, title, profession name or nil }, ... } in the data's order
+function ns.ServiceNPCs(pin)
+  local out = {}
+  if not (pin and type(pin.npcs) == "string") then return out end
+  for entry in pin.npcs:gmatch("[^;]+") do
+    local name, title, prof = entry:match("^([^%^]*)%^?([^%^]*)%^?(%a?)$")
+    if name and name ~= "" then
+      out[#out + 1] = { name, title ~= "" and title or nil, prof ~= "" and PROFS[prof] and L[PROFS[prof]] or nil }
+    end
+  end
+  return out
+end
+
 -- title (the kind's symbol and name), lines, hint
+-- (12.12.2026) townsfolk: one line per NPC, name and title (a profession trainer's title with the profession in the
+-- game's language: the titles are English)
 function ns.ServicePinTooltip(pin)
   local lines = {}
   if pin and pin.side == "N" then lines[1] = L["Open to both factions"] end
   local k = pin and KINDS[pin.service]
-  return (k and ("|T" .. k.icon .. ":16:16|t ") or "") .. ns.ServiceName(pin and pin.service), lines, L["Click: arrow"]
+  local name = (pin and pin.service == "c" and type(pin.class) == "string") and ClassTrainer(pin.class) or ns.ServiceName(pin and pin.service)
+  local npcs = ns.ServiceNPCs(pin)
+  for i, n in ipairs(npcs) do
+    if i > MAX_NAMES then
+      lines[#lines + 1] = L["and %d more"]:format(#npcs - MAX_NAMES)
+      break
+    end
+    local what = n[2]
+    if n[3] then what = what and (what .. " (" .. n[3] .. ")") or n[3] end
+    lines[#lines + 1] = what and { n[1], what } or n[1]
+  end
+  return (k and ("|T" .. k.icon .. ":16:16|t ") or "") .. name, lines, L["Click: arrow"]
 end
 
 local src
@@ -108,7 +180,9 @@ local function NewPin(parent, size)
     local pin = self.qdPin
     if not pin then return end
     if button == "LeftButton" and ns.PointArrowFromPin then
-      ns.PointArrowFromPin(pin.mapID, pin.x, pin.y, ns.ServiceName(pin.service), "service")
+      -- (12.12.2026) a townsfolk symbol of one NPC: the arrow says the NPC's name
+      local npcs = ns.ServiceNPCs(pin)
+      ns.PointArrowFromPin(pin.mapID, pin.x, pin.y, #npcs == 1 and npcs[1][1] or ns.ServiceName(pin.service), "service")
     elseif button == "RightButton" and WorldMapFrame and WorldMapFrame.NavigateToParentMap then
       WorldMapFrame:NavigateToParentMap()
     end
@@ -147,5 +221,5 @@ function ns.RefreshServicePins()
 end
 
 ns.OnInit(Setup)
--- the faction may not be readable yet when Questdon loads: the list again once the world is there
+-- the faction (and the class, 12.12.2026) may not be readable yet when Questdon loads: the list again once the world is there
 ns.On("PLAYER_ENTERING_WORLD", function() if src then ns.RefreshServicePins() end end)

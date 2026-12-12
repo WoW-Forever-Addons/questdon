@@ -178,6 +178,7 @@ ns.PathDotsUpdate = function() ns.SafeCall("path dots", UpdateMinimap, true) end
 ---------------------------------------------------------------------------
 local TEMPLATE = "QuestdonPathDotPinTemplate"
 local provider, mapSig, setupFailed
+local mapKey -- (12.12.2026) the map the dots were drawn for, half a map more on OpenMap's stitched map
 local function SetupMap()
   if provider or setupFailed then return end
   if not (WorldMapFrame and WorldMapFrame.AddDataProvider and MapCanvasDataProviderMixin and MapCanvasPinMixin) then return end
@@ -204,14 +205,24 @@ local function SetupMap()
       return
     end
     self:RemoveAllData()
-    mapSig = nil
+    mapSig, mapKey = nil, nil
     local d = Dots()
     local mapID = ns.Num(self:GetMap():GetMapID())
     if not (d and d.n > 0 and mapID) then return end
+    -- (12.12.2026) what this drawing was for: the way, the map and OpenMap's state (also when it draws nothing here;
+    -- before, another map drew again every second)
+    local om = ns.OpenMapEntrances and ns.OpenMapEntrances() or false
+    mapSig, mapKey = sig, mapID + (om and 0.5 or 0)
     -- the zone's map (a cave's own small map: none)
-    if mapID ~= d.mapID then return end
-    for i = 1, math.min(d.n, MAX_MAP_DOTS), MAP_STRIDE do self:GetMap():AcquirePin(TEMPLATE, d.x[i], d.y[i]) end
-    mapSig = sig
+    -- (12.12.2026) on OpenMap's stitched map also the map its view is on (a neighbour, the continent): the dots
+    -- through OpenMap's layout (ns.OpenMapAcross; nil where it does not know the map or the dot is far off)
+    local across = mapID ~= d.mapID
+    if across and not (om and ns.OpenMapAcross) then return end
+    for i = 1, math.min(d.n, MAX_MAP_DOTS), MAP_STRIDE do
+      local x, y = d.x[i], d.y[i]
+      if across then x, y = ns.OpenMapAcross(d.mapID, x, y, mapID) end
+      if x then self:GetMap():AcquirePin(TEMPLATE, x, y) end
+    end
   end)
   local ok = pcall(WorldMapFrame.AddDataProvider, WorldMapFrame, p)
   if ok then provider = p else setupFailed = true end
@@ -221,7 +232,10 @@ local function TickMap()
   if not provider then SetupMap() end
   if not (provider and provider:GetMap() and WorldMapFrame:IsShown()) then return end
   Dots()
-  if sig ~= mapSig then provider:RefreshAllData() end
+  -- (12.12.2026) also another map or OpenMap's map coming or going (the map's own refresh covers the first)
+  local m = sig and ns.Num(provider:GetMap():GetMapID())
+  local key = m and m + (ns.OpenMapEntrances and ns.OpenMapEntrances() and 0.5 or 0)
+  if sig ~= mapSig or (sig and key ~= mapKey) then provider:RefreshAllData() end
 end
 ns.PathDotsMapState = function() return provider and "ready" or (setupFailed and "failed" or "waiting") end -- (/qd diag, tests)
 ns.PathDotsTickMap = TickMap -- (tests)

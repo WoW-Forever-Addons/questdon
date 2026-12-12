@@ -279,6 +279,389 @@ function ns.OpenMapEntrances()
   return ok and on == true
 end
 
+-- (12.12.2026, CurseForge bigpaul2222: "Sometimes when zooming in/out of open map the quest indicators like ! will
+-- disappear and i have to zoom around and click to get them to come back") OpenMap's stitched map shows all of Azeroth,
+-- but the map underneath (WorldMapFrame:GetMapID) follows the view: zoomed out it is the continent (where Questdon
+-- draws only the "?"), at a border the neighbouring zone. Our pins were that map's only, so the "!" of the zone in view
+-- went. While OpenMap stitches, the "!" and "?" of the zones in view join (on the continent only the "!": its "?" are
+-- there already, TurnIns), placed through OpenMap's own layout (OpenMapAPI.WorldFromMap, MapFromWorld) as DonMap does
+-- for Guildon (WorldPins.lua) and OpenMap for Questie. Zones in view: those reaching into the map's box widened by
+-- STITCH.NEAR; on the continent the box of the zone at the view's centre (OpenMapAPI.GetView, MapAt). At most
+-- STITCH.ZONES zones, nearest first (each builds its pins). The world map only: the minimap keeps ns.PinsForMap.
+-- One table for all of it (this file is near Lua's limit of locals).
+local STITCH = { NEAR = 0.5, ZONES = 6, SLACK = 1.5, zones = {}, boxes = {}, free = setmetatable({}, { __mode = "k" }) }
+function STITCH.API()
+  local api = rawget(_G, "OpenMapAPI")
+  if type(api) ~= "table" or type(api.IsStitched) ~= "function" or type(api.WorldFromMap) ~= "function"
+      or type(api.MapFromWorld) ~= "function" then return nil end
+  local ok, on = pcall(api.IsStitched)
+  return ok and on == true and api or nil
+end
+function STITCH.Info(mapID)
+  local ok, info = false, nil
+  if C_Map and type(C_Map.GetMapInfo) == "function" then ok, info = pcall(C_Map.GetMapInfo, mapID) end
+  return ok and type(info) == "table" and info or nil
+end
+function STITCH.Continent(mapID)
+  local m = mapID
+  for _ = 1, 6 do
+    local info = m and STITCH.Info(m)
+    if not info then return nil end
+    if ns.Num(info.mapType) == 2 then return m end -- Enum.UIMapType.Continent
+    m = ns.Num(info.parentMapID)
+  end
+end
+-- the zones of a continent (a set and a list; the game's list does not change)
+function STITCH.Zones(cont)
+  local z = STITCH.zones[cont]
+  if z then return z end
+  z = { list = {}, set = {} }
+  local zoneType = Enum and Enum.UIMapType and ns.Num(Enum.UIMapType.Zone) or 3
+  local ok, kids = false, nil
+  if C_Map and type(C_Map.GetMapChildrenInfo) == "function" then ok, kids = pcall(C_Map.GetMapChildrenInfo, cont, zoneType, true) end
+  for _, k in ipairs(ok and type(kids) == "table" and kids or {}) do
+    local m = type(k) == "table" and ns.Num(k.mapID)
+    if m and not z.set[m] then z.set[m] = true z.list[#z.list + 1] = m end
+  end
+  if #z.list > 0 then STITCH.zones[cont] = z end
+  return z
+end
+-- a point of map `from` on map `to` through OpenMap's layout (nil where either is not part of it)
+function STITCH.Across(api, from, x, y, to)
+  local ok, u, v = pcall(api.WorldFromMap, from, x, y)
+  if not (ok and type(u) == "number" and type(v) == "number") then return nil end
+  local ok2, sx, sy = pcall(api.MapFromWorld, to, u, v)
+  if not (ok2 and type(sx) == "number" and type(sy) == "number") then return nil end
+  return sx, sy
+end
+-- zone z's box on map `to` ({ x0, y0, x1, y1 }, false: not on OpenMap's map); OpenMap's layout stays, so it is kept
+function STITCH.Box(api, z, to)
+  local byTo = STITCH.boxes[to]
+  if not byTo then byTo = {} STITCH.boxes[to] = byTo end
+  if byTo[z] ~= nil then return byTo[z] end
+  local ax, ay = STITCH.Across(api, z, 0, 0, to)
+  local bx, by = STITCH.Across(api, z, 1, 1, to)
+  local box = (ax and bx) and { math.min(ax, bx), math.min(ay, by), math.max(ax, bx), math.max(ay, by) } or false
+  byTo[z] = box
+  return box
+end
+-- the zone at the stitched view's centre (one of the continent's zones; nil: none or not to be told)
+function STITCH.Anchor(api, cont)
+  if type(api.GetView) ~= "function" or type(api.MapAt) ~= "function" then return nil end
+  local ok, u, v = pcall(api.GetView)
+  if not (ok and type(u) == "number" and type(v) == "number") then return nil end
+  local ok2, at = pcall(api.MapAt, u, v)
+  local m = ok2 and ns.Num(at) or nil
+  local set = STITCH.Zones(cont).set
+  for _ = 1, 4 do -- a city or cave map in it: the zone it lies in
+    if not m or set[m] then return m end
+    local info = STITCH.Info(m)
+    m = info and ns.Num(info.parentMapID)
+  end
+end
+-- (OpenMapAPI callback) the view moved: on the continent, another zone at its centre draws again
+-- (12.12.2026, OpenMap 0.8.18: "the map underneath follows the view") only while the continent is still the map shown
+function STITCH.ViewChanged()
+  local wide = STITCH.wide
+  if not wide then return end
+  local wm = WorldMapFrame
+  if not (wm and wm.IsShown and ns.True(ns.Value(wm.IsShown, wm)) and ns.Num(ns.Value(wm.GetMapID, wm)) == wide) then return end
+  local api = STITCH.API()
+  if not api then return end
+  local anchor = STITCH.Anchor(api, wide)
+  if anchor ~= STITCH.anchor and ns.QueueRefresh then ns.QueueRefresh("map") end
+end
+-- (12.12.2026) OpenMap switched between its map and Blizzard's: its layout may be new, the pins follow
+function STITCH.StitchedChanged()
+  ns.ForgetStitched()
+  if ns.QueueRefresh then ns.QueueRefresh("map") end
+end
+function STITCH.Watch(api)
+  if STITCH.watching or type(api) ~= "table" or type(api.RegisterCallback) ~= "function" then return end
+  STITCH.watching = true
+  pcall(api.RegisterCallback, STITCH, "OpenMap_ViewChanged", function() ns.SafeCall("OpenMap view", STITCH.ViewChanged) end)
+  pcall(api.RegisterCallback, STITCH, "OpenMap_StitchedChanged", function() ns.SafeCall("OpenMap stitched", STITCH.StitchedChanged) end)
+end
+-- (tests, and OpenMap_StitchedChanged) what was kept of OpenMap's layout
+function ns.ForgetStitched()
+  STITCH.zones, STITCH.boxes, STITCH.near, STITCH.wideNear = {}, {}, {}, {}
+  STITCH.copies = setmetatable({}, { __mode = "k" })
+end
+ns.ForgetStitched()
+-- (12.12.2026) a point of map `from` on map `to` through OpenMap's layout, within STITCH.SLACK of `to` (nil: not stitched,
+-- not part of it, too far); for the layers drawn apart from the pins (PathDots.lua, Walks.lua, RarePins.lua)
+function ns.OpenMapAcross(from, x, y, to)
+  local api = STITCH.API()
+  if not (api and from and x and y and to) then return nil end
+  if from == to then return x, y end
+  local sx, sy = STITCH.Across(api, from, x, y, to)
+  local s = STITCH.SLACK
+  if not (sx and sx >= -s and sx <= 1 + s and sy >= -s and sy <= 1 + s) then return nil end
+  return sx, sy
+end
+-- (12.12.2026) the zone OpenMap's view is on while the continent is the map underneath (nil: not stitched, not a
+-- continent, none to be told); the zone quest list follows it (ZoneQuests.lua)
+function ns.OpenMapViewZone(mapID)
+  local api = mapID and STITCH.API()
+  if not api or STITCH.Continent(mapID) ~= mapID then return nil end
+  return STITCH.Anchor(api, mapID)
+end
+
+-- the zones whose pins join map mapID's on OpenMap's stitched map, nearest first (nil: none, not stitched)
+-- (12.12.2026) kept: OpenMap's layout stays, so a zone map's list is the same every time (STITCH.near), the
+-- continent's for each zone at the view's centre (STITCH.wideNear); the layers that look every second or faster
+-- (rares, Blood of Heroes, walking routes) ask it without work. The list is shared: callers only read it.
+function ns.StitchedZones(mapID)
+  local api = STITCH.API()
+  if not api or not mapID then return nil end
+  STITCH.Watch(api)
+  local kept = STITCH.near[mapID]
+  if kept ~= nil then return kept or nil end
+  local cont = STITCH.Continent(mapID)
+  if not cont then return nil end
+  local around, store, key = mapID, STITCH.near, mapID
+  if cont == mapID then
+    around = STITCH.Anchor(api, cont)
+    STITCH.wide, STITCH.anchor = cont, around -- (STITCH.ViewChanged)
+    if not around then return nil end
+    store = STITCH.wideNear[cont] or {}
+    STITCH.wideNear[cont], key = store, around
+    kept = store[around]
+    if kept ~= nil then return kept or nil end
+  elseif not STITCH.Zones(cont).set[mapID] then
+    return nil -- (a city or cave map: as before)
+  end
+  local near, found = STITCH.NEAR, {}
+  for _, z in ipairs(STITCH.Zones(cont).list) do
+    if z ~= mapID then
+      local b = STITCH.Box(api, z, around)
+      if b and b[1] <= 1 + near and b[3] >= -near and b[2] <= 1 + near and b[4] >= -near then
+        local dx, dy = (b[1] + b[3]) / 2 - 0.5, (b[2] + b[4]) / 2 - 0.5
+        found[#found + 1] = { z = z, d = (z == around) and -1 or dx * dx + dy * dy }
+      end
+    end
+  end
+  table.sort(found, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.z < b.z end)
+  local out = {}
+  for i = 1, math.min(#found, STITCH.ZONES) do out[i] = found[i].z end
+  -- (only a whole answer is kept: the continent's zones known, every box asked)
+  if #STITCH.Zones(cont).list > 0 then store[key] = #out > 0 and out or false end
+  return #out > 0 and out or nil
+end
+
+-- (12.12.2026) the kinds of a zone's pins that join from the zones in view: the "!" and "?" (continent: "!" only, its
+-- "?" are there already), the marked dungeon entrance, the /way waypoints and the quest picked in the zone list. The
+-- entrances of all dungeons are OpenMap's own there (ns.OpenMapEntrances).
+STITCH.KINDS = { available = true, turnin = "zone", entrance = true, way = true, focus = true }
+-- a copy of pin p of zone z on map `to` (nil: off OpenMap's layout or too far); its own map's point stays on it
+-- (zoneMap, zx, zy: the arrow goes there). keep: the copy is kept with the pin (DonData's objective dots are kept
+-- tables while nothing on them changed), so a refresh makes no new ones
+function STITCH.Copy(api, p, z, to, keep)
+  local byTo = keep and STITCH.copies[p]
+  if byTo and byTo[to] ~= nil then return byTo[to] or nil end
+  local x, y = STITCH.Across(api, z, p.x, p.y, to)
+  local s, c = STITCH.SLACK, false
+  if x and x >= -s and x <= 1 + s and y >= -s and y <= 1 + s then
+    c = setmetatable({}, getmetatable(p)) -- (an objective dot reads its text through its metatable)
+    for k, v in pairs(p) do c[k] = v end
+    c.x, c.y, c.zoneMap, c.zx, c.zy, c.stitched = x, y, z, p.x, p.y, true
+    -- the spot where the game draws its own "!" (ns.SkipGameShownPins) on this map too
+    if p.gx and p.gy then c.gx, c.gy = STITCH.Across(api, z, p.gx, p.gy, to) end
+    if not c.gy then c.gx = nil end
+  end
+  if keep then
+    if not byTo then byTo = {} STITCH.copies[p] = byTo end
+    byTo[to] = c
+  end
+  return c or nil
+end
+-- (12.12.2026, Daniel: "open map perfekt einbinden") the quests whose objective dots and areas join from the zones in
+-- view: the tracked ones (the quest log's watch, the super-tracked) and the arrow's. All quests of every zone in view
+-- would be the cost of up to STITCH.ZONES maps at once; nil: none. Once per scope.
+function STITCH.Relevant()
+  return ns.ScopeValue("stitchRelevant", function()
+    local set, any = {}, false
+    local t = ns.ArrowTarget and ns.ArrowTarget()
+    local aq = type(t) == "table" and ns.Num(t.questID) or nil
+    STITCH.arrowQuest = aq or false
+    if aq then set[aq], any = true, true end
+    for _, info in ipairs(ns.QuestLogEntries and ns.QuestLogEntries() or {}) do
+      local id = type(info) == "table" and ns.Num(info.questID)
+      if id and not set[id] and ns.IsQuestTracked and ns.IsQuestTracked(id) then set[id], any = true, true end
+    end
+    return any and set or false
+  end) or nil
+end
+-- the maps a quest's open objectives lie on (a set); kept until the quest log changes
+function STITCH.QuestMaps(questID)
+  return ns.LogMemo("stitchMaps", questID, function(id)
+    local set = {}
+    for _, p in ipairs(ns.AllObjectivePoints and ns.AllObjectivePoints(id) or {}) do
+      local m = type(p) == "table" and ns.Num(p.mapID)
+      if m then set[m] = true end
+    end
+    return set
+  end)
+end
+
+-- their pins (STITCH.KINDS) placed on map mapID, with the objective dots of the quests that matter (STITCH.Relevant)
+-- where those lie in a zone in view; each carries its own map's point (zoneMap, zx, zy: the arrow goes there, as with
+-- the "?" on the continent). The objective areas come from these dots (ns.SymbolWorldObjectives) on their own.
+function ns.StitchedPins(mapID, pause)
+  local zones = ns.StitchedZones(mapID)
+  if not zones then return nil end
+  local api = STITCH.API()
+  local wide = STITCH.wide == mapID
+  local out, rel = {}, ns.db.objectivePins and STITCH.Relevant() or nil
+  local onMaps
+  if rel then
+    onMaps = {}
+    for q in pairs(rel) do for m in pairs(STITCH.QuestMaps(q)) do onMaps[m] = true end end
+  end
+  for _, z in ipairs(zones) do
+    for _, p in ipairs(ns.PinsForMapBase(z, pause)) do
+      local k = STITCH.KINDS[p.kind]
+      if k and (k ~= "zone" or not wide) and p.x and p.y and not p.zoneMap then
+        out[#out + 1] = STITCH.Copy(api, p, z, mapID)
+      end
+    end
+    if onMaps and onMaps[z] then
+      if pause then pause("dots") end
+      for _, o in ipairs(ns.ObjectivePointsOnMap(z, pause)) do
+        if rel[o.questID] and o.x and o.y then
+          local c = STITCH.Copy(api, o, z, mapID, true)
+          if c then c.kind = "objective" out[#out + 1] = c end
+        end
+      end
+    end
+  end
+  return out
+end
+-- the world map's pins of mapID: its own, with the stitched zones' joined (a new list only then)
+function STITCH.Join(mapID, pins, pause)
+  local extra = ns.StitchedPins(mapID, pause)
+  if not extra or #extra == 0 then return pins end
+  local all = {}
+  for i, p in ipairs(pins) do all[i] = p end
+  for _, p in ipairs(extra) do all[#all + 1] = p end
+  return all
+end
+function STITCH.Build(mapID) return STITCH.Join(mapID, ns.PinsForMap(mapID)) end
+function ns.WorldPinsForMap(mapID) return ns.Memo("worldPins", mapID, STITCH.Build) end
+-- (12.12.2026) DonMap's sources of Questdon (RarePins.lua, ObjectPins.lua) give only the points of the map shown (their
+-- `only`: not on the maps above). While OpenMap stitches, the points of the zones in view join: copies without `only`,
+-- made once per point (STITCH.free), which DonMap places through OpenMap's layout (its WorldPins.lua OpenMapPos).
+-- pointsOf(z): a zone's points. Returns `own` itself when nothing joins.
+function ns.StitchedSourcePoints(mapID, own, pointsOf)
+  local zones = ns.StitchedZones(mapID)
+  if not zones then return own end
+  local all = {}
+  for i, p in ipairs(own) do all[i] = p end
+  for _, z in ipairs(zones) do
+    for _, p in ipairs(pointsOf(z) or {}) do
+      local c = STITCH.free[p]
+      if not c then
+        c = {}
+        for k, v in pairs(p) do c[k] = v end
+        c.only, c.stitched = nil, true
+        STITCH.free[p] = c
+      end
+      all[#all + 1] = c
+    end
+  end
+  return all
+end
+-- (12.12.2026) the arrow's quest changed (the map's 0.5 s look, Setup): its dots join anew, once it was a stitched build's
+function STITCH.ArrowMoved()
+  if STITCH.arrowQuest == nil or not (ns.db and ns.db.objectivePins) or not STITCH.API() then return end
+  local t = ns.ArrowTarget and ns.ArrowTarget()
+  local aq = type(t) == "table" and ns.Num(t.questID) or false
+  if aq ~= STITCH.arrowQuest and ns.QueueRefresh then ns.QueueRefresh("map") end
+end
+-- (12.12.2026) another quest watched: the tracked quests' dots of the zones in view follow (only on OpenMap's map)
+ns.On("QUEST_WATCH_LIST_CHANGED", function()
+  if STITCH.arrowQuest ~= nil and ns.db and ns.db.objectivePins and not ns.db.objectivePinsTrackedOnly and STITCH.API()
+      and ns.QueueRefresh then ns.QueueRefresh("map") end
+end)
+
+-- (12.12.2026, Daniel: "schauen, dass wir open map perfekt einbinden") OpenMapAPI of OpenMap 0.8.18 (major 1, version 7,
+-- its docs/api.md; read, nothing taken over): Questdon's switches in OpenMap's menu (tab "On the map", heading
+-- "Questdon", can be starred onto the map's tray) and Questdon's quests of a dungeon on OpenMap's dungeon card. With
+-- the option's own words; a switch flips Questdon's option as its own options window does (ns.OptionChanged).
+STITCH.TOGGLES = {
+  { id = "available", key = "availablePins", label = "Show available quests on the map", icon = "Interface\\GossipFrame\\AvailableQuestIcon" },
+  { id = "objectives", key = "objectivePins", label = "Show quest mobs and objectives on the map", icon = "Interface\\AddOns\\Questdon\\Media\\qd_kill" },
+  { id = "rares", key = "rarePins", label = "Rares on the map", icon = "Interface\\Icons\\INV_Misc_Head_Dragon_01" },
+}
+function STITCH.Toggle(t)
+  return {
+    id = t.id, label = ns.L[t.label], icon = t.icon, tab = "show", section = "Questdon",
+    get = function() return ns.db and ns.db[t.key] == true or false end,
+    set = function(on)
+      if not ns.db then return end
+      ns.db[t.key] = on and true or false
+      STITCH.toggleSig = STITCH.ToggleSig() -- (OpenMap draws its own buttons after this)
+      if ns.OptionChanged then ns.OptionChanged(t.key) end
+    end,
+  }
+end
+function STITCH.ToggleSig()
+  local s = 0
+  for i, t in ipairs(STITCH.TOGGLES) do if ns.db and ns.db[t.key] == true then s = s + 2 ^ i end end
+  return s
+end
+-- once, when OpenMap is there (login, or OpenMap loaded later): callbacks, switches, the dungeon card's section
+function ns.HookOpenMap()
+  local api = rawget(_G, "OpenMapAPI")
+  if STITCH.hooked or type(api) ~= "table" or api.major ~= 1 then return false end
+  STITCH.hooked = true
+  STITCH.Watch(api)
+  if type(api.RegisterMenuToggle) == "function" then
+    for _, t in ipairs(STITCH.TOGGLES) do
+      local ok = pcall(api.RegisterMenuToggle, "Questdon", STITCH.Toggle(t))
+      if ok then STITCH.toggles = (STITCH.toggles or 0) + 1 end
+    end
+    STITCH.toggleSig = STITCH.ToggleSig()
+  end
+  if type(api.RegisterDungeonSection) == "function" and ns.OpenMapDungeonSection then
+    STITCH.section = pcall(api.RegisterDungeonSection, "Questdon", function(info)
+      local ok, title, lines = pcall(ns.OpenMapDungeonSection, info)
+      if not ok then if ns.RecordError then ns.RecordError("OpenMap dungeon card", title) end return nil end
+      return title, lines
+    end)
+  end
+  return true
+end
+-- (options, /qd: ns.RefreshPins, ns.RefreshRarePins) a switch changed outside OpenMap's menu: its buttons drawn anew
+function ns.OpenMapMenuRefresh()
+  if not STITCH.toggles then return end
+  local s = STITCH.ToggleSig()
+  if s == STITCH.toggleSig then return end
+  STITCH.toggleSig = s
+  local api = rawget(_G, "OpenMapAPI")
+  if type(api) == "table" and type(api.RefreshMenuToggles) == "function" then pcall(api.RefreshMenuToggles) end
+end
+-- for /qd diag: OpenMap's version, whether it stitches, and the frame levels (its art's top, our "!" pins' level)
+function ns.OpenMapState()
+  local api = rawget(_G, "OpenMapAPI")
+  if type(api) ~= "table" then return "not loaded" end
+  local parts = { ("API %s.%s"):format(tostring(api.major), tostring(api.version)), ns.OpenMapEntrances() and "stitched" or "plain map" }
+  local okT, top = pcall(api.ArtTopLevel or error)
+  if okT and type(top) == "number" then parts[#parts + 1] = "art top " .. top end
+  local pools = WorldMapFrame and WorldMapFrame.pinPools
+  local ours = type(pools) == "table" and pools[QUEST_TEMPLATE]
+  local lo
+  for pin in pairs(type(ours) == "table" and type(ours.activeObjects) == "table" and ours.activeObjects or {}) do
+    local lv = type(pin) == "table" and ns.Num(ns.Value(pin.GetFrameLevel, pin))
+    if lv and (not lo or lv < lo) then lo = lv end
+  end
+  if lo then parts[#parts + 1] = "our pins from " .. lo .. ((okT and type(top) == "number") and (lo > top and " (above)" or " (UNDER the art)") or "") end
+  parts[#parts + 1] = ("menu %d, dungeon card %s, hooked %s"):format(STITCH.toggles or 0, STITCH.section and "yes" or "no", STITCH.hooked and "yes" or "no")
+  return table.concat(parts, ", ")
+end
+ns.OnInit(function() ns.SafeCall("OpenMap", ns.HookOpenMap) end)
+ns.On("ADDON_LOADED", function(_, name) if name == "OpenMap" then ns.SafeCall("OpenMap", ns.HookOpenMap) end end)
+
 function BuildBase(mapID, pause)
   local pins = {}
   if not mapID then return pins end
@@ -1702,6 +2085,8 @@ function Setup()
     local key = ns.ArrowTargetPinKey()
     if key == lastArrowKey then return end
     lastArrowKey = key
+    -- (12.12.2026) on OpenMap's map the arrow's quest brings its objective dots from the zones in view (STITCH.Relevant)
+    ns.SafeCall("OpenMap arrow", STITCH.ArrowMoved)
     local map = provider.GetMap and provider:GetMap()
     if not (map and map.EnumeratePinsByTemplate) then return end
     local ok, iter, state, start = pcall(map.EnumeratePinsByTemplate, map, QUEST_TEMPLATE)
@@ -1982,8 +2367,15 @@ function Setup()
   function ObjPin:OnMouseLeave() ns.PinCardHide(self) HoverWorldDots(self, false) end
   function ObjPin:OnMouseClickAction(button)
     if button == "LeftButton" and self.pin then
-      ns.PointArrowFromPin(ns.Num(self:GetMap():GetMapID()), self.pin.x, self.pin.y, ns.QuestTitle(self.pin.questID), "objective",
-        self.pin.members and self.pin.members[1] or self.pin)
+      local first = self.pin.members and self.pin.members[1] or self.pin
+      local m, x, y = ns.Num(self:GetMap():GetMapID()), self.pin.x, self.pin.y
+      -- (12.12.2026) a dot of a zone in OpenMap's view: the arrow goes to that zone's point (the bundle's spot taken
+      -- back through OpenMap's layout, else the first dot's own)
+      if first.zoneMap and first.zx then
+        local zx, zy = ns.OpenMapAcross(m, x, y, first.zoneMap)
+        m, x, y = first.zoneMap, zx or first.zx, zx and zy or first.zy
+      end
+      ns.PointArrowFromPin(m, x, y, ns.QuestTitle(self.pin.questID), "objective", first)
     end
   end
   ObjPin.OnClick = ns.Guard("map click", function(self, button) self:OnMouseClickAction(button) end)
@@ -2071,7 +2463,7 @@ function Setup()
     end
     precomputed = nil
     if ns.HarvestQuestLines then ns.HarvestQuestLines(mapID) end
-    return ns.PinsForMap(mapID)
+    return ns.WorldPinsForMap(mapID) -- (12.12.2026) with OpenMap's stitched zones
   end
   local function Canvas(map) return map.GetCanvasScale and ns.Value(map.GetCanvasScale, map) or nil end
   local opts = { templates = { QUEST_TEMPLATE, OBJECTIVE_TEMPLATE, AREA_TEMPLATE }, stats = stats }
@@ -2283,6 +2675,7 @@ function ns.RefreshPins()
   end
   -- (1.21) options and /qd commands: the minimap pins follow
   if ns.RefreshMinimapPins then ns.RefreshMinimapPins(true) end
+  ns.OpenMapMenuRefresh() -- (12.12.2026) and Questdon's switches in OpenMap's menu
   -- (1.22) and the nameplate icons
   if ns.RefreshNameplates then ns.RefreshNameplates() end
 end
@@ -2359,15 +2752,18 @@ local function RefreshIfChanged()
     if inJob then
       MapPause("base")
       if not MapStill(mapID) then return end
-      pins = BuildPins(mapID, MapPause)
+      pins = STITCH.Join(mapID, BuildPins(mapID, MapPause), MapPause)
       MapPause("signature")
       if not MapStill(mapID) then return end
     else
-      pins = ns.PinsForMap(mapID)
+      pins = ns.WorldPinsForMap(mapID)
     end
     local sig = ns.PinsSignature(mapID, pins, inJob and MapPause or nil)
     if inJob and not MapStill(mapID) then return end
-    if lastSig and sig == lastSig and ZoomKey(objBucket) == lastZKey then stats.skipped = stats.skipped + 1 return end
+    -- (12.12.2026) OpenMap's map came or went with the same pins: its dungeon entrances or ours (the build decides)
+    if lastSig and sig == lastSig and ZoomKey(objBucket) == lastZKey and ns.OpenMapEntrances() == lastOpenMap then
+      stats.skipped = stats.skipped + 1 return
+    end
     if inJob then
       MapPause("display")
       if not MapStill(mapID) then return end

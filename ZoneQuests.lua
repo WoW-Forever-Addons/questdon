@@ -38,9 +38,11 @@ local function ZoneOf(mapID)
 end
 
 -- The zone to list: the world map's while it is open, else the player's.
+-- (12.12.2026) OpenMap's stitched map zoomed out has the continent underneath: the zone its view is on, not yours
 local function CurrentZone()
   if WorldMapFrame and WorldMapFrame:IsShown() and WorldMapFrame.GetMapID then
-    local m = ZoneOf(ns.Value(WorldMapFrame.GetMapID, WorldMapFrame))
+    local shown = ns.Num(ns.Value(WorldMapFrame.GetMapID, WorldMapFrame))
+    local m = ZoneOf(ns.OpenMapViewZone and ns.OpenMapViewZone(shown) or shown)
     if m and #ns.QuestsStartingOnMap(m) > 0 then return m end
   end
   return ZoneOf(ns.Value(C_Map.GetBestMapForUnit, "player"))

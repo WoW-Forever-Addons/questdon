@@ -74,10 +74,13 @@ end
 function ns.ObjectWorldTick(force)
   if not src then return end
   local mapID = ShownMap()
-  local s = On() and mapID and ns.RareMapShows and ns.RareMapShows(mapID) and tostring(mapID) or "off"
+  -- (12.12.2026) on OpenMap's stitched map the places of the zones in view join (as RarePins.lua); a number as key
+  local om = ns.OpenMapEntrances and ns.OpenMapEntrances() or false
+  local s = On() and mapID and ns.RareMapShows and ns.RareMapShows(mapID) and mapID + (om and 0.5 or 0) or "off"
   if force or s ~= sig then
     sig = s
     local list = s ~= "off" and Points(mapID) or {}
+    if s ~= "off" and om and ns.StitchedSourcePoints then list = ns.StitchedSourcePoints(mapID, list, ns.ObjectPinsFor) end
     src:SetPoints(list, s .. ":" .. #list)
     stats.builds, stats.points = stats.builds + 1, #list
     src:Refresh("world")

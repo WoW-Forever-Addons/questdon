@@ -28,7 +28,8 @@ local TABS = {
     -- down to 52, the hidden ones from 54 to 29; what we decide as developers is in ns.FIXED_OPTIONS (Options.lua)
     -- (10.11.2026, Daniel: the whole proposal) 25 main switches down to 18, 56 controls down to 47
     -- (03.12.2026) rares on the map (RarePins.lua) up front (05.12.2026, Daniel: no herb and ore nodes for now)
-    main = { "availablePins", "objectivePins", "learnPins", "minimapPins", "servicePins", "rarePins", "objectPins" },
+    -- (12.12.2026) vendors and trainers right under the inns, auction houses, flight masters and banks (its parent)
+    main = { "availablePins", "objectivePins", "learnPins", "minimapPins", "servicePins", "townsPins", "rarePins", "objectPins" },
     -- (11.12.2026, CurseForge Miako, Daniel chose from/to) the level range right under the low level quests
     more = { "showLowLevel", "levelRange", "levelRangeMin", "levelRangeMax", "objectivePinsTrackedOnly", "hideGamePOIs", "dungeonPins",
       "nameplateIcons", "minimapTrackedOnly", "minimapButton" } },

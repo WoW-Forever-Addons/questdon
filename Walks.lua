@@ -407,6 +407,32 @@ end
 ---------------------------------------------------------------------------
 local TEMPLATE = "QuestdonWalkDotPinTemplate"
 local provider, mapSig, mapSigNpcs, setupFailed -- (17.10., /qd mem) the map and its NPCs, two values: no new string each second
+-- (12.12.2026, Daniel: "open map perfekt einbinden") OpenMap's stitched map shows the zones around the map underneath:
+-- the routes of their NPCs that matter are drawn too, placed through OpenMap's layout. mapExtra: what was drawn for
+-- them ({ map = mapID, [zone] = sig of its shown NPCs }); the zones with walking NPCs among those in view (nil: none)
+local mapExtra
+local function StitchedWalks(mapID)
+  local zones = ns.StitchedZones and ns.OpenMapAcross and ns.StitchedZones(mapID)
+  if not zones then return nil end
+  local out
+  for _, z in ipairs(zones) do
+    if NpcsOnMap(z) then out = out or {} out[#out + 1] = z end
+  end
+  return out
+end
+-- the zones in view, or what their NPCs that matter are, changed since the last drawing
+local function ExtraChanged(mapID)
+  local zones = Enabled() and StitchedWalks(mapID)
+  if not zones then return mapExtra ~= nil end
+  if not mapExtra or mapExtra.map ~= mapID then return true end
+  local n = 0
+  for _, z in ipairs(zones) do
+    n = n + 1
+    if mapExtra[z] ~= ShownNpcs(z).sig then return true end
+  end
+  for k in pairs(mapExtra) do if k ~= "map" then n = n - 1 end end
+  return n ~= 0
+end
 -- the world map canvas in its own units (the pins' size is in these too); a zone map is about 1000 wide
 local MAP_GAP = 12
 local function MapCanvasSize(map)
@@ -445,33 +471,49 @@ local function SetupMap()
       return
     end
     self:RemoveAllData()
-    mapSig, mapSigNpcs = nil, nil
-    if not (Enabled() and mapID and NpcsOnMap(mapID)) then return end
-    local r = ShownNpcs(mapID)
+    mapSig, mapSigNpcs, mapExtra = nil, nil, nil
+    -- (12.12.2026) on OpenMap's stitched map also the routes of the zones in its view (StitchedWalks)
+    local zones = mapID and Enabled() and StitchedWalks(mapID)
+    if not (Enabled() and mapID and (NpcsOnMap(mapID) or zones)) then return end
     local n = 0
     -- (17.10., Daniel's screenshot of Holland near Brill: a thick red line, not dots) a dot every 12 yards is about
     -- 2 px on a zone map: keep a dot only MAP_GAP canvas units away from every dot kept on that route, which also
     -- keeps a route that doubles back from piling up
     local cw, chh = MapCanvasSize(self:GetMap())
-    for _, npc in ipairs(r.npcs) do
-      local d = RouteDots(npc, mapID)
-      local kx, ky = {}, {}
-      for i = 1, d.n do
-        if n >= MAX_MAP_DOTS then break end
-        local x, y = d.x[i], d.y[i]
-        local free = true
-        for k = 1, #kx do
-          local dx, dy = (x - kx[k]) * cw, (y - ky[k]) * chh
-          if dx * dx + dy * dy < MAP_GAP * MAP_GAP then free = false break end
-        end
-        if free then
-          kx[#kx + 1], ky[#ky + 1] = x, y
-          n = n + 1
-          self:GetMap():AcquirePin(TEMPLATE, x, y)
+    local function Draw(z, r)
+      for _, npc in ipairs(r.npcs) do
+        local d = RouteDots(npc, z)
+        local kx, ky = {}, {}
+        for i = 1, d.n do
+          if n >= MAX_MAP_DOTS then break end
+          local x, y = d.x[i], d.y[i]
+          if z ~= mapID then x, y = ns.OpenMapAcross(z, x, y, mapID) end -- (12.12.2026) through OpenMap's layout
+          local free = x ~= nil
+          for k = 1, free and #kx or 0 do
+            local dx, dy = (x - kx[k]) * cw, (y - ky[k]) * chh
+            if dx * dx + dy * dy < MAP_GAP * MAP_GAP then free = false break end
+          end
+          if free then
+            kx[#kx + 1], ky[#ky + 1] = x, y
+            n = n + 1
+            self:GetMap():AcquirePin(TEMPLATE, x, y)
+          end
         end
       end
     end
-    mapSig, mapSigNpcs = mapID, r.sig
+    if NpcsOnMap(mapID) then
+      local r = ShownNpcs(mapID)
+      Draw(mapID, r)
+      mapSig, mapSigNpcs = mapID, r.sig
+    end
+    if zones then
+      mapExtra = { map = mapID }
+      for _, z in ipairs(zones) do
+        local r = ShownNpcs(z)
+        Draw(z, r)
+        mapExtra[z] = r.sig
+      end
+    end
   end)
   local ok = pcall(WorldMapFrame.AddDataProvider, WorldMapFrame, p)
   if ok then provider = p else setupFailed = true end
@@ -483,7 +525,7 @@ local function TickMap()
   local mapID = ns.Num(provider:GetMap():GetMapID())
   local on = Enabled() and mapID and NpcsOnMap(mapID) and true or false
   local wantMap, wantNpcs = on and mapID or nil, on and ShownNpcs(mapID).sig or nil
-  if wantMap ~= mapSig or wantNpcs ~= mapSigNpcs then provider:RefreshAllData() end
+  if wantMap ~= mapSig or wantNpcs ~= mapSigNpcs or (mapID and ExtraChanged(mapID)) then provider:RefreshAllData() end
 end
 ns.WalkMapState = function() return provider and "ready" or (setupFailed and "failed" or "waiting") end -- (/qd diag, tests)
 ns.WalkTickMap = TickMap -- (tests)

@@ -73,6 +73,9 @@ local PAGES = {
     -- (30.10.2026, Daniel 27.10.) inns, auction houses, flight masters and banks
     { header = "Towns" },
     { key = "servicePins", name = "Inns, auction houses, flight masters and banks on the map", tip = "Their symbols on the world map, for your faction and the neutral towns. Mouse over: what it is. Click: the arrow leads you there.", onChange = function() if ns.RefreshServicePins then ns.RefreshServicePins() end end },
+    -- (12.12.2026, CurseForge bigpaul2222, Daniel: "In Questdon erweitern") vendors and trainers (ServicePins.lua), one
+    -- switch for all kinds, off by default (towns get crowded)
+    { key = "townsPins", name = "Vendors and trainers on the map", tip = "More symbols in the towns: repair, food and drink, reagents, ammunition, stable masters, the trainers of your class and the profession trainers. Mouse over: who stands there. Click: the arrow leads you there. Off by default, as towns get crowded.", parent = "servicePins", onChange = function() if ns.RefreshServicePins then ns.RefreshServicePins() end end },
     -- (03.12.2026, Daniel chose the four new ForeverDB sources) RarePins.lua: rares on the map (05.12.2026, Daniel: no
     -- herb and ore nodes for now, "Bisher sammeln wir ja nur daten")
     { header = "Rares" },

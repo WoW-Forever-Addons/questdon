@@ -101,13 +101,18 @@ function ns.RarePinsFor(mapID)
 end
 
 -- the world map's list for the map it shows; force: options changed
+-- (12.12.2026, OpenMap: "the map underneath follows the view") on OpenMap's stitched map the rares of the zones in view
+-- join (ns.StitchedSourcePoints, DonMap places them through OpenMap); the continent keeps none, as before. The key is a
+-- number (no new string every 0.25 s): the map, and half a map more while OpenMap stitches.
 function ns.RareWorldTick(force)
   if not srcRare then return end
   local mapID = ShownMap()
-  local sig = RareOn() and mapID and ns.RareMapShows(mapID) and tostring(mapID) or "off"
+  local om = ns.OpenMapEntrances and ns.OpenMapEntrances() or false
+  local sig = RareOn() and mapID and ns.RareMapShows(mapID) and mapID + (om and 0.5 or 0) or "off"
   if force or sig ~= rareSig then
     rareSig = sig
     rareList = sig ~= "off" and RarePoints(mapID) or {}
+    if sig ~= "off" and om and ns.StitchedSourcePoints then rareList = ns.StitchedSourcePoints(mapID, rareList, ns.RarePinsFor) end
     srcRare:SetPoints(rareList, sig .. ":" .. #rareList)
     stats.rareBuilds, stats.rarePoints = stats.rareBuilds + 1, #rareList
     srcRare:Refresh("world")
@@ -211,17 +216,26 @@ function ns.RareGhostsShow(pin)
   if not (w and h and w > 0 and h > 0) or type(pin.qdPoints) ~= "table" then return 0 end
   local s = math.max(4, (ns.Num(pin:GetWidth()) or SIZE_RARE) * GHOST_PART)
   local lv = pin.GetFrameLevel and ns.Num(pin:GetFrameLevel())
+  local shown = ShownMap()
   for _, p in ipairs(pin.qdPoints) do
     for _, sp in ipairs(p.spawns or {}) do
       if sp.x ~= p.x or sp.y ~= p.y then
-        ghostN = ghostN + 1
-        local g = Ghost(ghostN, canvas)
-        g:SetSize(s, s)
-        if lv and g.SetFrameLevel then g:SetFrameLevel(math.max(0, lv - 1)) end
-        g:SetAlpha(GHOST_ALPHA)
-        g:ClearAllPoints()
-        g:SetPoint("CENTER", canvas, "TOPLEFT", sp.x * w, -sp.y * h)
-        g:Show()
+        -- (12.12.2026) a rare of another zone in OpenMap's view: its spawn points through OpenMap's layout
+        local x, y = sp.x, sp.y
+        if p.stitched and shown and p.mapID ~= shown then
+          x, y = nil, nil
+          if ns.OpenMapAcross then x, y = ns.OpenMapAcross(p.mapID, sp.x, sp.y, shown) end
+        end
+        if x then
+          ghostN = ghostN + 1
+          local g = Ghost(ghostN, canvas)
+          g:SetSize(s, s)
+          if lv and g.SetFrameLevel then g:SetFrameLevel(math.max(0, lv - 1)) end
+          g:SetAlpha(GHOST_ALPHA)
+          g:ClearAllPoints()
+          g:SetPoint("CENTER", canvas, "TOPLEFT", x * w, -y * h)
+          g:Show()
+        end
       end
     end
   end
@@ -309,6 +323,7 @@ ns.RareSource = function() return srcRare end -- (tests, /qd diag)
 
 -- options: anew
 function ns.RefreshRarePins()
+  if ns.OpenMapMenuRefresh then ns.OpenMapMenuRefresh() end -- (12.12.2026) Questdon's switch in OpenMap's menu
   if not srcRare then return Setup() end
   ns.RareWorldTick(true)
 end

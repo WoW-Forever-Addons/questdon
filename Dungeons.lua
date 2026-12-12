@@ -67,6 +67,25 @@ end
 -- Data/Dungeon_Entrances.lua, else the data's (ns.ATT_DUNGEONS). Data entrances on maps that are no zone (Blackrock Mountain 33/35, Ahn'Qiraj 327,
 -- Uldaman's 16) are left out: the arrow and the pins need the zone's coordinates.
 ---------------------------------------------------------------------------
+-- the names of each dungeon for ByName, lower case, also without a leading "the": the client's and the data's English
+-- one. (12.12.2026) kept: OpenMap's dungeon card asks too (ns.OpenMapDungeonSection)
+local nameTable
+function ns.DungeonNameTable()
+  if nameTable then return nameTable end
+  local names = {}
+  for inst, d in pairs(D) do
+    local list = {}
+    for _, n in ipairs({ Str(ns.DungeonName(inst)), Str(d[NAME_EN]) }) do
+      local low = n:lower()
+      list[#list + 1] = low
+      local short = low:gsub("^the%s+", "")
+      if short ~= low then list[#list + 1] = short end
+    end
+    names[inst] = list
+  end
+  nameTable = names
+  return names
+end
 local NOT_ZONE = { [16] = true, [33] = true, [35] = true, [327] = true }
 local CONTINENTS = { 1414, 1415 }
 local ej
@@ -98,17 +117,7 @@ local function ScanEntrances()
     end
   end
   table.sort(zones)
-  local names = {}
-  for inst, d in pairs(D) do
-    local list = {}
-    for _, n in ipairs({ Str(ns.DungeonName(inst)), Str(d[NAME_EN]) }) do
-      local low = n:lower()
-      list[#list + 1] = low
-      local short = low:gsub("^the%s+", "")
-      if short ~= low then list[#list + 1] = short end
-    end
-    names[inst] = list
-  end
+  local names = ns.DungeonNameTable()
   for _, m in ipairs(zones) do
     ejStats.zones = ejStats.zones + 1
     local ok, list = pcall(api.GetDungeonEntrancesForMap, m)
@@ -139,7 +148,7 @@ local function ScanEntrances()
   end
   return ej
 end
-function ns.ResetDungeonEntrances() ej = nil end -- (tests)
+function ns.ResetDungeonEntrances() ej, nameTable = nil, nil end -- (tests)
 
 -- (1.3.6) Every entrance of a dungeon: { { mapID, x, y (0-1), source }, ... }, main one first. The game's
 -- journal, else the list of Data/Dungeon_Entrances.lua (where you walk in, Forever's map coordinates, two
@@ -431,6 +440,48 @@ function ns.DungeonPinTooltip(pin)
       L["Click: dungeon journal, right-click: arrow"]
   end
   return "?", {}, L["Click: dungeon journal, right-click: arrow"]
+end
+
+-- (12.12.2026, Daniel: "schauen, dass wir open map perfekt einbinden") Questdon's part of OpenMap's dungeon card
+-- (OpenMapAPI.RegisterDungeonSection, registered in MapPins.lua ns.HookOpenMap): for each dungeon on the card, matched
+-- by name (OpenMap names the instance as the client does; Forever has no dungeon maps, so no map ID), the line of the
+-- entrance pin's tooltip (quests done, ready, fit) and its quests for you with level and state: those in your log
+-- first, then to take, for later, done. Plain lines with colour codes, at most CARD_LINES (OpenMap's limit is 40).
+-- Returns the title and the lines, nil when no dungeon is known.
+local CARD_LINES = 40
+function ns.OpenMapDungeonSection(info)
+  local list = type(info) == "table" and type(info.instances) == "table" and info.instances or {}
+  local order = {}
+  for i, g in ipairs(ns.ZONE_GROUPS or {}) do order[g] = i end
+  local lines, seen = {}, {}
+  for _, e in ipairs(list) do
+    local name = type(e) == "table" and Str(e.name)
+    local inst = name and ByName(name, ns.DungeonNameTable())
+    if inst and not seen[inst] then
+      seen[inst] = true
+      if #list > 1 then lines[#lines + 1] = ns.DungeonIconTag(inst) .. "|cffffd100" .. (ns.DungeonName(inst) or name) .. "|r" end
+      local q = QuestLine(inst)
+      local fit = FitColored(inst)
+      if fit then q = q .. "  ·  " .. fit end
+      lines[#lines + 1] = q
+      local rows = {}
+      for _, id in ipairs(ns.DungeonQuestIDs(inst)) do
+        local group, text = ns.ZoneQuestStatus(id)
+        if group then rows[#rows + 1] = { id = id, g = order[group] or 99, text = text, lv = ns.ShownQuestLevel(id) or 99 } end
+      end
+      table.sort(rows, function(a, b)
+        if a.g ~= b.g then return a.g < b.g end
+        if a.lv ~= b.lv then return a.lv < b.lv end
+        return a.id < b.id
+      end)
+      for _, r in ipairs(rows) do
+        if #lines >= CARD_LINES then break end
+        lines[#lines + 1] = "  " .. ns.ColoredLevelTitle(r.id) .. (r.text and ("  |cff998866" .. r.text .. "|r") or "")
+      end
+    end
+  end
+  if #lines == 0 then return nil end
+  return "Questdon", lines
 end
 
 -- Click on a pin: the quest book on the Dungeons tab with this dungeon. The book is an own frame

@@ -158,6 +158,8 @@ function ns.BuildDiag()
     return id and (id > 0 and "yes" or "no") or "unknown"
   end)
   Probe(out, "map pins", function() return ns.MapPinsState and ns.MapPinsState() or "?" end)
+  -- (12.12.2026) OpenMap: its API, whether it stitches, its art's top frame level against our pins' (MapPins.lua)
+  Probe(out, "OpenMap", function() return ns.OpenMapState and ns.OpenMapState() or "?" end)
   -- (17.10.) routes of walking NPCs: the map's state, what was seen, which routes players confirmed or doubt
   Probe(out, "walks", function()
     local st = ns.WalkSeenStats and ns.WalkSeenStats() or {}

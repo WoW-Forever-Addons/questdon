@@ -3610,7 +3610,10 @@ local function Build()
     elapsed = elapsed + (tonumber(dt) or 0)
     if elapsed < 0.5 then return end
     elapsed = 0
-    local key = WorldMapFrame and WorldMapFrame:IsShown() and tostring(ns.Value(WorldMapFrame.GetMapID, WorldMapFrame)) or "-"
+    local key = WorldMapFrame and WorldMapFrame:IsShown() and ns.Num(ns.Value(WorldMapFrame.GetMapID, WorldMapFrame)) or "-"
+    -- (12.12.2026) OpenMap's view moved over another zone while the continent stays underneath (ns.OpenMapViewZone)
+    local vz = key ~= "-" and ns.OpenMapViewZone and ns.OpenMapViewZone(key)
+    if vz then key = -vz end
     if key ~= last then
       last = key
       if tab == "zone" and not selZone then ns.SafeCall("quest book", Refresh) end
