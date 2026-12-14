@@ -29,7 +29,8 @@ local TABS = {
     -- (10.11.2026, Daniel: the whole proposal) 25 main switches down to 18, 56 controls down to 47
     -- (03.12.2026) rares on the map (RarePins.lua) up front (05.12.2026, Daniel: no herb and ore nodes for now)
     -- (12.12.2026) vendors and trainers right under the inns, auction houses, flight masters and banks (its parent)
-    main = { "availablePins", "objectivePins", "learnPins", "minimapPins", "servicePins", "townsPins", "rarePins", "objectPins" },
+    -- (14.12.2026, Daniel) each kind on its own: a checklist under each of the two
+    main = { "availablePins", "objectivePins", "learnPins", "minimapPins", "servicePins", "serviceKinds", "townsPins", "townsKinds", "rarePins", "objectPins" },
     -- (11.12.2026, CurseForge Miako, Daniel chose from/to) the level range right under the low level quests
     more = { "showLowLevel", "levelRange", "levelRangeMin", "levelRangeMax", "objectivePinsTrackedOnly", "hideGamePOIs", "dungeonPins",
       "nameplateIcons", "minimapTrackedOnly", "minimapButton" } },
@@ -58,7 +59,7 @@ local TABS = {
       "header:XP bar", "xpBarScale", "xpBarWidth" } },
   { key = "accept", title = "Accept and turn in", pic = "opt_accept",
     text = "Quests taken and turned in for you, the reward that suits you marked, a sound when something is done.",
-    main = { "autoAccept", "skipTrivial", "autoTurnIn", "notifySound", "partyAnnounce" },
+    main = { "autoAccept", "skipTrivial", "autoTurnIn", "turnInRepeatable", "notifySound", "partyAnnounce" },
     more = { "notifyText", "shareQuests", "skipVendorGossip", "skipQuestGossip" } },
   { key = "xp", title = "XP bar", pic = "opt_xp",
     text = "Questdon's experience bar: XP, rested XP, finished quests, XP per hour and the time to the next level.",

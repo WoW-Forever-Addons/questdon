@@ -1,5 +1,11 @@
 # Changes
 
+## 1.14.1
+
+- **Each town symbol on its own:** under both town switches (options, Map, Towns) a list lets you switch off single kinds, for example the banks or the reagent vendors, and keep the rest. All are on by default.
+- **Transmog in the towns:** the transmogrifiers of Stormwind, Orgrimmar and Dalaran with the game's own map symbol, under "Vendors and trainers on the map". Needs DonData 1.11.1.
+- **Also turn in repeatable quests:** a new switch under "Auto turn in quests", off by default. While it is on, repeatable quests are turned in as well, stack by stack; when you run out of items or the quest wants to go into your log, that NPC is left alone for five minutes. Gold costs and reward choices stay yours.
+
 ## 1.14.0
 
 - **Works with OpenMap:** quest givers (!), turn-ins (?), the objectives and areas of your tracked quests, rares, waypoints and NPC walks now stay on OpenMap's seamless map while you zoom and pan, also across zone borders and on the continent. Before, they vanished as soon as OpenMap switched to a neighbouring zone or the continent underneath (thanks bigpaul2222).

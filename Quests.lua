@@ -21,6 +21,32 @@ local function Repeatable(questID, clientFlag)
 end
 ns.SkipAutoTurnIn = Repeatable
 
+-- (12.12.2026, Daniel at Archmage Celindra, More Unstable Magic: "gibt nicht selbstständig ab"; chose a switch, off by
+-- default) "Also turn in repeatable quests": then they are handed in stack after stack. One that cannot be completed
+-- (the items ran out) or that would be taken into the log is not opened again by this NPC for a few minutes, so its
+-- dialog stays yours instead of coming back in a loop
+local REPEAT_HOLD = 300
+if type(ns.defaults) == "table" and ns.defaults.turnInRepeatable == nil then ns.defaults.turnInRepeatable = false end
+local repeatStuck, repeatOpened = {}, {}
+local function NpcKey()
+  local guid = UnitGUID and ns.Value(UnitGUID, "npc")
+  return ns.Usable(guid) and guid or "?"
+end
+local function RepeatStuck(questID)
+  local h = questID and repeatStuck[questID]
+  return h ~= nil and h.npc == NpcKey() and (GetTime and GetTime() or 0) - h.t < REPEAT_HOLD
+end
+local function HoldRepeat(questID)
+  if questID then repeatStuck[questID] = { npc = NpcKey(), t = GetTime and GetTime() or 0 } end
+end
+-- true: the turn-in is left to you (a repeatable quest without the switch, or one held as above)
+local function SkipTurnIn(questID, clientFlag)
+  if not Repeatable(questID, clientFlag) then return false end
+  if not (ns.db and ns.db.turnInRepeatable) then return true end
+  return RepeatStuck(ns.Num(questID))
+end
+ns.SkipTurnIn = SkipTurnIn
+
 -- (07.12.2026, Daniel: "mehrere questabgaben zum auswählen nimmt questdon immer den ersten") quests of one exclusive group
 -- (only one of them can be taken: Gnome or Goblin Engineering, the three Qiraji paths ...) offered together are your
 -- choice: the set of those IDs, auto accept leaves them. Without DonData's table (older DonData) nothing is left out.
@@ -273,7 +299,7 @@ OnNpc("GOSSIP_SHOW", function()
       local id = type(q) == "table" and ns.Num(q.questID)
       if id and id > 0 and (ns.True(q.isComplete) or ns.IsQuestComplete and ns.IsQuestComplete(id) == true) then
         readyHere = true
-        if ns.Active("autoTurnIn") and not Repeatable(id, q.repeatable) then
+        if ns.Active("autoTurnIn") and not SkipTurnIn(id, q.repeatable) then
           ns.NoteAutoStep("C_GossipInfo.SelectActiveQuest(id)") C_GossipInfo.SelectActiveQuest(id)
           return
         end
@@ -281,6 +307,23 @@ OnNpc("GOSSIP_SHOW", function()
     end
   end
   if readyHere then return end
+
+  -- (12.12.2026) "Also turn in repeatable quests": a repeatable turn-in the NPC offers (More Unstable Magic, cloth)
+  if ns.Active("autoTurnIn") and db.turnInRepeatable and C_GossipInfo.GetAvailableQuests then
+    local offered = ns.Value(C_GossipInfo.GetAvailableQuests) or {}
+    local ids = {}
+    for i, q in ipairs(offered) do ids[i] = type(q) == "table" and ns.Num(q.questID) or nil end
+    local choice = ExclChoice(ids)
+    for _, q in ipairs(offered) do
+      local id = type(q) == "table" and ns.Num(q.questID)
+      if id and id > 0 and not ns.True(q.isIgnored) and not choice[id]
+          and Repeatable(id, q.repeatable) and not SkipTurnIn(id, q.repeatable) then
+        ns.NoteAutoStep("C_GossipInfo.SelectAvailableQuest(repeatable)") repeatOpened[id] = true
+        C_GossipInfo.SelectAvailableQuest(id)
+        return
+      end
+    end
+  end
 
   -- Quest log full: keep the dialog usable instead of opening a quest that cannot be taken.
   if ns.Active("autoAccept") and C_GossipInfo.GetAvailableQuests and not ns.QuestLogFull() then
@@ -360,13 +403,33 @@ OnNpc("QUEST_GREETING", function()
     local id = ns.Num(ns.Value(GetActiveQuestID, i))
     if ok and (ns.True(isComplete) or id and ns.IsQuestComplete and ns.IsQuestComplete(id) == true) then
       readyHere = true
-      if ns.Active("autoTurnIn") and not Repeatable(id) then
+      if ns.Active("autoTurnIn") and not SkipTurnIn(id) then
         ns.NoteAutoStep("SelectActiveQuest(i)") SelectActiveQuest(i)
         return
       end
     end
   end
   if readyHere then return end
+
+  -- (12.12.2026) "Also turn in repeatable quests", as in the gossip list
+  if ns.Active("autoTurnIn") and db.turnInRepeatable then
+    local ids = {}
+    for i = 1, ns.Num(ns.Value(GetNumAvailableQuests)) or 0 do
+      local okI, _, _, _, _, aid = pcall(GetAvailableQuestInfo, i)
+      ids[i] = okI and ns.Usable(aid) and ns.Num(aid) or nil
+    end
+    local choice = ExclChoice(ids)
+    for i = 1, ns.Num(ns.Value(GetNumAvailableQuests)) or 0 do
+      local okR, _, _, isRepeat, _, rid = pcall(GetAvailableQuestInfo, i)
+      rid = okR and ns.Usable(rid) and ns.Num(rid) or nil
+      if okR and rid and not choice[rid] and Repeatable(rid, isRepeat)
+          and not SkipTurnIn(rid, isRepeat) then
+        ns.NoteAutoStep("SelectAvailableQuest(repeatable)") repeatOpened[rid] = true
+        SelectAvailableQuest(i)
+        return
+      end
+    end
+  end
 
   if ns.Active("autoAccept") and not ns.QuestLogFull() then
     -- (07.12.2026) as in the gossip list: several offered quests of one exclusive group are your choice
@@ -394,6 +457,13 @@ end)
 
 OnNpc("QUEST_DETAIL", function()
   local questID = ns.Num(ns.Value(GetQuestID))
+  -- (12.12.2026) a repeatable quest opened for "Also turn in repeatable quests" that wants to go into the log: left to
+  -- you, and not opened again by this NPC for a while
+  if questID and repeatOpened[questID] then
+    repeatOpened[questID] = nil
+    HoldRepeat(questID)
+    return
+  end
   if ns.IsPaused() or not ns.Active("autoAccept") then
     local crumb = OpenCrumb(questID)
     if crumb then SayCrumb(questID, crumb, false) end
@@ -424,9 +494,16 @@ ns.On("QUEST_ACCEPT_CONFIRM", function()
 end)
 
 OnNpc("QUEST_PROGRESS", function()
+  local pid = ns.Num(ns.Value(GetQuestID))
+  if pid then repeatOpened[pid] = nil end -- (12.12.2026) a turn-in, not a quest for the log
   if ns.IsPaused() or not ns.Active("autoTurnIn") then return end
-  if not ns.True(ns.Value(IsQuestCompletable)) then return end
-  if Repeatable(ns.Value(GetQuestID)) then return end -- (1.3.5) left to you
+  if not ns.True(ns.Value(IsQuestCompletable)) then
+    -- (12.12.2026) the items of a repeatable quest ran out: its dialog stays yours, the NPC does not open it again
+    local qid = ns.Num(ns.Value(GetQuestID))
+    if qid and Repeatable(qid) then HoldRepeat(qid) end
+    return
+  end
+  if SkipTurnIn(ns.Value(GetQuestID)) then return end -- (1.3.5) left to you, (12.12.2026) unless switched on
   -- Never spend gold automatically (unreadable cost: leave it to the player)
   if ns.QuestCostsGold(ns.Value(GetQuestID), true) then return end
   ns.NoteAutoStep("CompleteQuest()") CompleteQuest()
@@ -434,7 +511,7 @@ end)
 
 OnNpc("QUEST_COMPLETE", function()
   if ns.IsPaused() or not ns.Active("autoTurnIn") then return end
-  if Repeatable(ns.Value(GetQuestID)) then return end -- (1.3.5) left to you
+  if SkipTurnIn(ns.Value(GetQuestID)) then return end -- (1.3.5) left to you, (12.12.2026) unless switched on
   if ns.QuestCostsGold(ns.Value(GetQuestID)) then return end -- (Questdon review 1) the reward dialog pays it
   local choices = ns.Num(ns.Value(GetNumQuestChoices))
   if not choices or choices > 1 then return end -- Rewards.lua decides (or the player)

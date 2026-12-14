@@ -30,6 +30,8 @@ local PAGES = {
     -- vendors that also have low level quests") the fixed "skip grey quests" back in the window, on by default
     { key = "skipTrivial", name = "Skip low level quests", tip = "Leaves grey quests (far below your level) to you, so a vendor or trainer with an old quest still opens its normal dialog.", parent = "autoAccept" },
     { key = "autoTurnIn", name = "Auto turn in quests", tip = "Turns in completed quests. Quests with several reward choices or a gold cost, and repeatable quests, are left to you." },
+    -- (12.12.2026, Daniel at Archmage Celindra, More Unstable Magic; off by default) Quests.lua SkipTurnIn
+    { key = "turnInRepeatable", name = "Also turn in repeatable quests", tip = "Also turns in repeatable quests (cloth, reputation items), stack after stack while you have the items. When they run out, the dialog stays open for you.", parent = "autoTurnIn" },
     -- (18.11.2026, Daniel) Quests.lua GOSSIP_SHOW
     { key = "skipVendorGossip", name = "Skip the greeting of vendors", tip = "Opens the goods of a vendor right away when browsing them is the only choice in the dialog. Hold Shift to see the greeting." },
     -- (21.11.2026, Neidhardt, Daniel) Quests.lua GOSSIP_SHOW
@@ -76,6 +78,13 @@ local PAGES = {
     -- (12.12.2026, CurseForge bigpaul2222, Daniel: "In Questdon erweitern") vendors and trainers (ServicePins.lua), one
     -- switch for all kinds, off by default (towns get crowded)
     { key = "townsPins", name = "Vendors and trainers on the map", tip = "More symbols in the towns: repair, food and drink, reagents, ammunition, stable masters, the trainers of your class and the profession trainers. Mouse over: who stands there. Click: the arrow leads you there. Off by default, as towns get crowded.", parent = "servicePins", onChange = function() if ns.RefreshServicePins then ns.RefreshServicePins() end end },
+    -- (14.12.2026, Daniel: "kann man die einzeln anwählbar machen?", chose a checklist under both, all on by default)
+    { key = "serviceKinds", kind = "checklist", name = "Which ones", tip = "Switch off what you do not need on the map.", parent = "servicePins",
+      options = function() return ns.ServiceKindList and ns.ServiceKindList("main") or {} end,
+      isChecked = function(v) return ns.ServiceKindOn(v) end, setChecked = function(v, on) ns.SetServiceKind(v, on) end },
+    { key = "townsKinds", kind = "checklist", name = "Which vendors and trainers", tip = "Switch off what you do not need on the map. Class trainers: only those of your class.", parent = "townsPins",
+      options = function() return ns.ServiceKindList and ns.ServiceKindList("folk") or {} end,
+      isChecked = function(v) return ns.ServiceKindOn(v) end, setChecked = function(v, on) ns.SetServiceKind(v, on) end },
     -- (03.12.2026, Daniel chose the four new ForeverDB sources) RarePins.lua: rares on the map (05.12.2026, Daniel: no
     -- herb and ore nodes for now, "Bisher sammeln wir ja nur daten")
     { header = "Rares" },

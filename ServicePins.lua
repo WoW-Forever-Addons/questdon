@@ -40,8 +40,30 @@ local KINDS = {
   s = { icon = TRACK .. "StableMaster", name = "Stable master", global = "MINIMAP_TRACKING_STABLEMASTER", folk = true },
   c = { icon = TRACK .. "Class", name = "Class trainer", global = "MINIMAP_TRACKING_TRAINER_CLASS", folk = true },
   p = { icon = TRACK .. "Profession", name = "Profession trainer", global = "MINIMAP_TRACKING_TRAINER_PROFESSION", folk = true },
+  -- (12.12.2026, Daniel: "Und transmog?") Forever's transmog NPCs (Finddon's hand list): the client's map symbol
+  -- poi-transmogrifier (UiTextureAtlasMember of build 1.60.1.71346 on wago.tools); where it fails the shirt as in Finddon,
+  -- its border cut off (crop)
+  t = { atlas = "poi-transmogrifier", icon = "Interface\\Icons\\INV_Shirt_White_01", name = "Transmog", folk = true, crop = true },
 }
 ns.SERVICE_KINDS = KINDS -- (tests)
+-- (14.12.2026, Daniel: each kind on its own, all on by default) the two checklists of the options: the four of
+-- servicePins and the townsfolk of townsPins; switched off kinds in ns.db.serviceOff[kind] = true
+ns.SERVICE_ORDER = { main = { "i", "a", "f", "b" }, folk = { "r", "d", "g", "m", "s", "c", "p", "t" } }
+function ns.ServiceKindList(group)
+  local out = {}
+  for _, k in ipairs(ns.SERVICE_ORDER[group] or {}) do out[#out + 1] = { k, ns.ServiceName(k) } end
+  return out
+end
+function ns.ServiceKindOn(kind)
+  local off = ns.db and type(ns.db.serviceOff) == "table" and ns.db.serviceOff
+  return not (off and off[kind])
+end
+function ns.SetServiceKind(kind, on)
+  if not ns.db then return end
+  if type(ns.db.serviceOff) ~= "table" then ns.db.serviceOff = {} end
+  ns.db.serviceOff[kind] = (not on) or nil
+  if ns.RefreshServicePins then ns.RefreshServicePins() end
+end
 -- the profession letters of the data (as Finddon's), the name is a text key
 local PROFS = { a = "Alchemy", b = "Blacksmithing", c = "Cooking", e = "Enchanting", g = "Engineering", f = "First Aid",
   i = "Fishing", h = "Herbalism", l = "Leatherworking", m = "Mining", s = "Skinning", t = "Tailoring" }
@@ -58,7 +80,7 @@ function ns.ServiceName(kind)
   local k = KINDS[kind]
   if not k then return "?" end
   if L[k.name] ~= k.name or GetLocale() == "enUS" then return L[k.name] end
-  local g = rawget(_G, k.global)
+  local g = k.global and rawget(_G, k.global)
   return type(g) == "string" and g ~= "" and g or k.name
 end
 
@@ -82,9 +104,11 @@ function ns.ServicePins(mapID)
   if not (mapID and db and db.servicePins ~= false and type(ns.SERVICES) == "table") then return out end
   local side, folk = MySide(), db.townsPins == true
   local class = folk and MyClass()
+  -- (14.12.2026, Daniel: "kann man die einzeln anwählbar machen?") the kinds switched off in the two checklists
+  local off = type(db.serviceOff) == "table" and db.serviceOff or {}
   for _, p in ipairs(ns.SERVICES[mapID] or {}) do
     local k = KINDS[p[1]]
-    if k and (p[4] == "N" or not side or p[4] == side) and (not k.folk or (folk and (p[1] ~= "c" or (class and p[6] == class)))) then
+    if k and not off[p[1]] and (p[4] == "N" or not side or p[4] == side) and (not k.folk or (folk and (p[1] ~= "c" or (class and p[6] == class)))) then
       out[#out + 1] = { kind = "service", service = p[1], x = p[2] / 100, y = p[3] / 100, side = p[4], npcs = p[5], class = p[6] }
     end
   end
@@ -139,7 +163,8 @@ function ns.ServicePinTooltip(pin)
     if n[3] then what = what and (what .. " (" .. n[3] .. ")") or n[3] end
     lines[#lines + 1] = what and { n[1], what } or n[1]
   end
-  return (k and ("|T" .. k.icon .. ":16:16|t ") or "") .. name, lines, L["Click: arrow"]
+  local mark = k and (k.atlas and ("|A:" .. k.atlas .. ":16:16|a ") or ("|T" .. k.icon .. ":16:16|t ")) or ""
+  return mark .. name, lines, L["Click: arrow"]
 end
 
 local src
@@ -195,7 +220,15 @@ local function Paint(b, points, size)
   b.qdPin = pin
   b:SetSize(size, size)
   local k = KINDS[pin.service]
-  if k then b.Icon:SetTexture(k.icon) end
+  if k then
+    -- (12.12.2026) an atlas symbol first (transmog), the texture where the atlas is missing
+    local ok, res = false, nil
+    if k.atlas and b.Icon.SetAtlas then ok, res = pcall(b.Icon.SetAtlas, b.Icon, k.atlas, false) end
+    if not ok or res == false then
+      b.Icon:SetTexture(k.icon)
+      if k.crop then b.Icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) else b.Icon:SetTexCoord(0, 1, 0, 1) end
+    end
+  end
 end
 
 local function Setup()
