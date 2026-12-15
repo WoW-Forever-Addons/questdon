@@ -47,6 +47,22 @@ local function SkipTurnIn(questID, clientFlag)
 end
 ns.SkipTurnIn = SkipTurnIn
 
+-- (15.12.2026, Daniel at Duke Nicholas Zverenhoff, Scourgestones: "wenn ich hier ne quest anklicke und automatisch
+-- abgeben an habe soll er es auch einlösen") a repeatable quest you picked yourself from this NPC's list is turned in
+-- by auto turn-in, with or without the switch above: the list was shown here a moment ago and Questdon did not open it.
+-- A quest the NPC opens directly (no list) stays yours as before.
+local PICK_WINDOW = 300
+local listAt, pickedByYou = nil, {}
+local function MarkList() listAt = { npc = NpcKey(), t = GetTime and GetTime() or 0 } end
+ns.On("GOSSIP_SHOW", MarkList)
+ns.On("QUEST_GREETING", MarkList)
+local function PickedByYou(questID)
+  questID = ns.Num(questID)
+  if not questID or repeatOpened[questID] then return false end
+  if pickedByYou[questID] then return true end
+  return listAt ~= nil and listAt.npc == NpcKey() and (GetTime and GetTime() or 0) - listAt.t < PICK_WINDOW
+end
+
 -- (07.12.2026, Daniel: "mehrere questabgaben zum auswählen nimmt questdon immer den ersten") quests of one exclusive group
 -- (only one of them can be taken: Gnome or Goblin Engineering, the three Qiraji paths ...) offered together are your
 -- choice: the set of those IDs, auto accept leaves them. Without DonData's table (older DonData) nothing is left out.
@@ -495,7 +511,8 @@ end)
 
 OnNpc("QUEST_PROGRESS", function()
   local pid = ns.Num(ns.Value(GetQuestID))
-  if pid then repeatOpened[pid] = nil end -- (12.12.2026) a turn-in, not a quest for the log
+  local picked = PickedByYou(pid) -- (15.12.2026) before the mark below is gone
+  if pid then repeatOpened[pid], pickedByYou[pid] = nil, nil end -- (12.12.2026) a turn-in, not a quest for the log
   if ns.IsPaused() or not ns.Active("autoTurnIn") then return end
   if not ns.True(ns.Value(IsQuestCompletable)) then
     -- (12.12.2026) the items of a repeatable quest ran out: its dialog stays yours, the NPC does not open it again
@@ -503,15 +520,21 @@ OnNpc("QUEST_PROGRESS", function()
     if qid and Repeatable(qid) then HoldRepeat(qid) end
     return
   end
-  if SkipTurnIn(ns.Value(GetQuestID)) then return end -- (1.3.5) left to you, (12.12.2026) unless switched on
+  -- (1.3.5) left to you, (12.12.2026) unless switched on, (15.12.2026) or you picked it yourself
+  if not picked and SkipTurnIn(ns.Value(GetQuestID)) then return end
+  if picked and pid then pickedByYou[pid] = true end -- the reward dialog that follows
   -- Never spend gold automatically (unreadable cost: leave it to the player)
   if ns.QuestCostsGold(ns.Value(GetQuestID), true) then return end
   ns.NoteAutoStep("CompleteQuest()") CompleteQuest()
 end)
 
 OnNpc("QUEST_COMPLETE", function()
+  local cid = ns.Num(ns.Value(GetQuestID))
+  local picked = PickedByYou(cid) -- (15.12.2026) as in the progress dialog
+  if cid then repeatOpened[cid], pickedByYou[cid] = nil, nil end
   if ns.IsPaused() or not ns.Active("autoTurnIn") then return end
-  if SkipTurnIn(ns.Value(GetQuestID)) then return end -- (1.3.5) left to you, (12.12.2026) unless switched on
+  -- (1.3.5) left to you, (12.12.2026) unless switched on, (15.12.2026) or you picked it yourself
+  if not picked and SkipTurnIn(cid) then return end
   if ns.QuestCostsGold(ns.Value(GetQuestID)) then return end -- (Questdon review 1) the reward dialog pays it
   local choices = ns.Num(ns.Value(GetNumQuestChoices))
   if not choices or choices > 1 then return end -- Rewards.lua decides (or the player)

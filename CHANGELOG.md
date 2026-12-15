@@ -1,5 +1,9 @@
 # Changes
 
+## 1.14.4
+
+- **Repeatable quests you pick yourself are turned in:** with "Auto turn in quests" on, a repeatable quest you click in an NPC's list (Scourgestones, cloth, reputation items) is now completed and handed in for you, also without "Also turn in repeatable quests". Quests with a gold cost or a choice of rewards stay yours as before.
+
 ## 1.14.3
 
 - **Blood of Heroes on the minimap too:** a new switch under "Blood of Heroes on the map" (options, Map), off by default. While it is on, the places of Blood of Heroes in the Plaguelands show on the minimap around you as well; mouse over: what it is, click: the arrow leads you there. Shift-right-click on one of them hides them on the minimap only, the world map keeps them.

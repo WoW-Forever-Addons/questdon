@@ -29,7 +29,7 @@ local PAGES = {
     -- (07.12.2026, Opal_MadScholar on CurseForge: "an option to only accept quests within my range, so I can open some
     -- vendors that also have low level quests") the fixed "skip grey quests" back in the window, on by default
     { key = "skipTrivial", name = "Skip low level quests", tip = "Leaves grey quests (far below your level) to you, so a vendor or trainer with an old quest still opens its normal dialog.", parent = "autoAccept" },
-    { key = "autoTurnIn", name = "Auto turn in quests", tip = "Turns in completed quests. Quests with several reward choices or a gold cost, and repeatable quests, are left to you." },
+    { key = "autoTurnIn", name = "Auto turn in quests", tip = "Turns in completed quests. Quests with several reward choices or a gold cost, and repeatable quests, are left to you. A repeatable quest you pick from the NPC's list yourself is turned in." },
     -- (12.12.2026, Daniel at Archmage Celindra, More Unstable Magic; off by default) Quests.lua SkipTurnIn
     { key = "turnInRepeatable", name = "Also turn in repeatable quests", tip = "Also turns in repeatable quests (cloth, reputation items), stack after stack while you have the items. When they run out, the dialog stays open for you.", parent = "autoTurnIn" },
     -- (18.11.2026, Daniel) Quests.lua GOSSIP_SHOW
