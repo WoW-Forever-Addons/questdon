@@ -1022,3 +1022,6 @@ L["Loot"] = "戰利品"
 L["Also here: %s"] = "這裡也有：%s"
 L["Rares on the map"] = "地圖上的稀有怪"
 L["Rare mobs on the world map. Mouse over: level, respawn time and loot with its chance. Places seen in WoW Forever where known, else Classic's. Click: the arrow leads you there. Data from ForeverDB.net."] = "世界地圖上的稀有怪。滑鼠指向：等級、重生時間與戰利品及機率。已知時為 WoW Forever 中見過的地點，否則為經典版的。點擊：箭頭帶你過去。資料來自 ForeverDB.net。"
+-- (15.12.2026) the reward suggestion back in the window
+L["Suggest a reward for your class"] = "為你的職業推薦獎勵"
+L["A green glow marks the reward that is the biggest upgrade over what you wear, scored for your class and talent tree. When none is, it marks the one players of your class pick most. Switch it off when another addon already marks your rewards."] = "綠色光暈標示對你的職業與天賦樹來說，比你身上裝備提升最多的獎勵。如果沒有更好的，則標示你這個職業的玩家最常選的那一件。如果已有其他插件標示你的獎勵，可以關閉此功能。"

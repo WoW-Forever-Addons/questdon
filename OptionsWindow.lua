@@ -59,7 +59,8 @@ local TABS = {
       "header:XP bar", "xpBarScale", "xpBarWidth" } },
   { key = "accept", title = "Accept and turn in", pic = "opt_accept",
     text = "Quests taken and turned in for you, the reward that suits you marked, a sound when something is done.",
-    main = { "autoAccept", "skipTrivial", "autoTurnIn", "turnInRepeatable", "notifySound", "partyAnnounce" },
+    -- (15.12.2026, CurseForge bigpaul2222) the reward suggestion back as a switch, under the turn-in
+    main = { "autoAccept", "skipTrivial", "autoTurnIn", "turnInRepeatable", "suggestReward", "notifySound", "partyAnnounce" },
     more = { "notifyText", "shareQuests", "skipVendorGossip", "skipQuestGossip" } },
   { key = "xp", title = "XP bar", pic = "opt_xp",
     text = "Questdon's experience bar: XP, rested XP, finished quests, XP per hour and the time to the next level.",

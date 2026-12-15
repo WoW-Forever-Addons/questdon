@@ -1,5 +1,9 @@
 # Changes
 
+## 1.14.5
+
+- **Reward suggestion can be switched off:** "Suggest a reward for your class" is back in the options (Accept and turn in), on by default. Switch it off to drop the green glow on the suggested quest reward, for example when another addon already marks your rewards (thanks bigpaul2222).
+
 ## 1.14.4
 
 - **Repeatable quests you pick yourself are turned in:** with "Auto turn in quests" on, a repeatable quest you click in an NPC's list (Scourgestones, cloth, reputation items) is now completed and handed in for you, also without "Also turn in repeatable quests". Quests with a gold cost or a choice of rewards stay yours as before.

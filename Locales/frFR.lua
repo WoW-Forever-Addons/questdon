@@ -1022,3 +1022,6 @@ L["Loot"] = "Butin"
 L["Also here: %s"] = "Aussi ici : %s"
 L["Rares on the map"] = "Rares sur la carte"
 L["Rare mobs on the world map. Mouse over: level, respawn time and loot with its chance. Places seen in WoW Forever where known, else Classic's. Click: the arrow leads you there. Data from ForeverDB.net."] = "Monstres rares sur la carte du monde. Survol : niveau, temps de réapparition et butin avec sa chance. Lieux vus dans WoW Forever quand ils sont connus, sinon ceux de Classic. Clic : la flèche vous y mène. Données de ForeverDB.net."
+-- (15.12.2026) the reward suggestion back in the window
+L["Suggest a reward for your class"] = "Suggérer une récompense pour votre classe"
+L["A green glow marks the reward that is the biggest upgrade over what you wear, scored for your class and talent tree. When none is, it marks the one players of your class pick most. Switch it off when another addon already marks your rewards."] = "Une lueur verte indique la récompense qui améliore le plus ce que vous portez, évaluée pour votre classe et votre arbre de talents. Si aucune ne l’améliore, elle indique celle que les joueurs de votre classe choisissent le plus. Désactivez-la si un autre addon indique déjà vos récompenses."

@@ -36,6 +36,10 @@ local PAGES = {
     { key = "skipVendorGossip", name = "Skip the greeting of vendors", tip = "Opens the goods of a vendor right away when browsing them is the only choice in the dialog. Hold Shift to see the greeting." },
     -- (21.11.2026, Neidhardt, Daniel) Quests.lua GOSSIP_SHOW
     { key = "skipQuestGossip", name = "Skip the talk before a quest", tip = "Clicks through an NPC's dialog until the quest shows up, when the NPC has a quest for you and the dialog offers only one choice. Stops where you can choose between several answers. Hold Shift to read the dialog." },
+    -- (15.12.2026, CurseForge bigpaul2222, who marks rewards with another addon; Daniel: "mit dem nächsten update
+    -- raushauen") the fixed reward suggestion back in the window, on by default; Rewards.lua Suggest
+    { header = "Rewards" },
+    { key = "suggestReward", name = "Suggest a reward for your class", tip = "A green glow marks the reward that is the biggest upgrade over what you wear, scored for your class and talent tree. When none is, it marks the one players of your class pick most. Switch it off when another addon already marks your rewards." },
     { header = "Chains and group" },
     { key = "shareQuests", name = "Share new quests with group", tip = "Shares every quest you accept with your group, if it can be shared." },
     -- (12.11.2026, CurseForge comment, Daniel: on by default, one line per quest) Announce.lua
@@ -260,7 +264,7 @@ ns.FIXED_OPTIONS = {
   "xpBarAlpha", "xpBarCombatFade", "xpBarHeight", "artInXPPlace", "ownRepBar",
   "starterNotice", "itemButtonScale", "journalStory", "shareTimes",
   -- (10.11.2026, Daniel: the whole proposal, 56 switches down to 47) second round, set once with fixedV1110
-  "arrowNext", "suggestReward", "hideBlizzardXP", "lowLevelRange", "unitTooltips",
+  "arrowNext", "hideBlizzardXP", "lowLevelRange", "unitTooltips",
   "objectiveAreas", "walkLines", "dungeonPinsMinimap",
 }
 local FIXED_1110 = { "arrowNext", "suggestReward", "hideBlizzardXP", "lowLevelRange", "skipTrivial", "unitTooltips" }

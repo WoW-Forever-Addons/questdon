@@ -1022,3 +1022,6 @@ L["Loot"] = "Добыча"
 L["Also here: %s"] = "Также здесь: %s"
 L["Rares on the map"] = "Редкие на карте"
 L["Rare mobs on the world map. Mouse over: level, respawn time and loot with its chance. Places seen in WoW Forever where known, else Classic's. Click: the arrow leads you there. Data from ForeverDB.net."] = "Редкие существа на карте мира. Наведите мышь: уровень, время возрождения и добыча с шансом. Места, замеченные в WoW Forever, где известны, иначе из Classic. Щелчок: стрелка приведёт вас туда. Данные с ForeverDB.net."
+-- (15.12.2026) the reward suggestion back in the window
+L["Suggest a reward for your class"] = "Предлагать награду для вашего класса"
+L["A green glow marks the reward that is the biggest upgrade over what you wear, scored for your class and talent tree. When none is, it marks the one players of your class pick most. Switch it off when another addon already marks your rewards."] = "Зелёное свечение отмечает награду, которая сильнее всего улучшает надетое на вас снаряжение, с оценкой для вашего класса и ветки талантов. Если лучше нет ни одной, отмечается награда, которую чаще всего выбирают игроки вашего класса. Выключите, если ваши награды уже отмечает другой аддон."

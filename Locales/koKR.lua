@@ -1022,3 +1022,6 @@ L["Loot"] = "전리품"
 L["Also here: %s"] = "이곳에도: %s"
 L["Rares on the map"] = "지도에 희귀 몹"
 L["Rare mobs on the world map. Mouse over: level, respawn time and loot with its chance. Places seen in WoW Forever where known, else Classic's. Click: the arrow leads you there. Data from ForeverDB.net."] = "세계 지도의 희귀 몹. 마우스를 올리면: 레벨, 재생성 시간, 확률과 함께 전리품. 알려진 경우 WoW Forever에서 확인된 위치, 아니면 클래식 위치. 클릭: 화살표가 안내합니다. 데이터: ForeverDB.net."
+-- (15.12.2026) the reward suggestion back in the window
+L["Suggest a reward for your class"] = "직업에 맞는 보상 추천"
+L["A green glow marks the reward that is the biggest upgrade over what you wear, scored for your class and talent tree. When none is, it marks the one players of your class pick most. Switch it off when another addon already marks your rewards."] = "직업과 특성 트리 기준으로 지금 착용한 장비보다 가장 크게 좋아지는 보상에 초록색 빛을 표시합니다. 더 나은 보상이 없으면 같은 직업의 플레이어가 가장 많이 고른 보상을 표시합니다. 다른 애드온이 이미 보상을 표시한다면 끄세요."
