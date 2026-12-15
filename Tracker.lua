@@ -1833,9 +1833,18 @@ local function Footer()
   local row = Style.Row(panel):SetText(level and L["Level %d"]:format(level) or "", B.textHint or "textHint"):SetGapBefore(6)
   if gain and gain > 0 then row:SetValue(L["+%s XP on turn-in"]:format(Style.Number(gain)), "good") end
   if xp and max and max > 0 then
+    -- (15.12.2026, CurseForge wish: "add rested xp and a tooltip when you mouse over the small one") rested XP as a
+    -- pale part after the turn-in XP, like the big bar; the tooltip is the big bar's (ns.XPBarTooltip) without its
+    -- drag hint
+    local rested = ns.Num(ns.Value(GetXPExhaustion)) or 0
     footerBar = Style.Bar(row, { height = 4, segments = {
       { key = "xp", color = { 0.58, 0.40, 0.92 }, value = xp / max },
-      { key = "gain", color = "good", alpha = 0.6, value = math.min(1, (gain or 0) / max) } } })
+      { key = "gain", color = "good", alpha = 0.6, value = math.min(1, (gain or 0) / max) },
+      { key = "rest", color = { 0.58, 0.40, 0.92 }, alpha = 0.35, value = math.min(1, rested / max) } } })
+    row:SetTooltip(function()
+      local title, lines = ns.XPBarTooltip()
+      return title, lines
+    end)
   end
 end
 
@@ -1935,7 +1944,10 @@ local function UpdateProgress(focus)
   end
   if footerBar then
     local xp, max = ns.Num(ns.Value(UnitXP, "player")), ns.Num(ns.Value(UnitXPMax, "player"))
-    if xp and max and max > 0 then footerBar:SetValue(xp / max, 1) end
+    if xp and max and max > 0 then
+      footerBar:SetValue(xp / max, 1)
+      footerBar:SetValue(math.min(1, (ns.Num(ns.Value(GetXPExhaustion)) or 0) / max), 3)
+    end
   end
   return true
 end

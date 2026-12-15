@@ -1,5 +1,9 @@
 # Changes
 
+## 1.14.2
+
+- **Small XP bar with rested XP and tooltip:** the thin XP bar at the bottom of the quest list (shown while the big XP bar is off) now also shows your rested XP as a pale part, and mousing over it shows the same details as the big bar: XP, still needed, finished quests, rested XP, XP per hour and time to the next level (thanks user_pv6qrz32ghuma5bc).
+
 ## 1.14.1
 
 - **Each town symbol on its own:** under both town switches (options, Map, Towns) a list lets you switch off single kinds, for example the banks or the reagent vendors, and keep the rest. All are on by default.
