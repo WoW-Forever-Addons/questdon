@@ -30,7 +30,7 @@ local TABS = {
     -- (03.12.2026) rares on the map (RarePins.lua) up front (05.12.2026, Daniel: no herb and ore nodes for now)
     -- (12.12.2026) vendors and trainers right under the inns, auction houses, flight masters and banks (its parent)
     -- (14.12.2026, Daniel) each kind on its own: a checklist under each of the two
-    main = { "availablePins", "objectivePins", "learnPins", "minimapPins", "servicePins", "serviceKinds", "townsPins", "townsKinds", "rarePins", "objectPins" },
+    main = { "availablePins", "objectivePins", "learnPins", "minimapPins", "servicePins", "serviceKinds", "townsPins", "townsKinds", "rarePins", "objectPins", "objectPinsMinimap" },
     -- (11.12.2026, CurseForge Miako, Daniel chose from/to) the level range right under the low level quests
     more = { "showLowLevel", "levelRange", "levelRangeMin", "levelRangeMax", "objectivePinsTrackedOnly", "hideGamePOIs", "dungeonPins",
       "nameplateIcons", "minimapTrackedOnly", "minimapButton" } },

@@ -91,6 +91,8 @@ local PAGES = {
     { key = "rarePins", name = "Rares on the map", tip = "Rare mobs on the world map. Mouse over: level, respawn time and loot with its chance. Places seen in WoW Forever where known, else Classic's. Click: the arrow leads you there. Data from ForeverDB.net.", onChange = RefreshRares },
     -- (08.12.2026, CurseForge Neidhardt, Daniel: "Fundorte zeigen und Option die auszublenden") ObjectPins.lua
     { key = "objectPins", name = "Blood of Heroes on the map", tip = "Places of Blood of Heroes in the Plaguelands on the world map. Mouse over: what it is, click: the arrow leads you there. Classic spawn points, may differ in WoW Forever.", onChange = RefreshObjects },
+    -- (15.12.2026, Daniel: "eine option, dass es auch auf der minimap angezeigt wird", ab Werk aus) ObjectPins.lua
+    { key = "objectPinsMinimap", name = "Blood of Heroes on the minimap too", tip = "The same places of Blood of Heroes also on the minimap around you. Mouse over: what it is, click: the arrow leads you there. Shift-right-click: hide them on the minimap. Off by default.", parent = "objectPins", onChange = RefreshObjects },
     { header = "Learning" },
     { key = "learnQuests", name = "Learn quest locations", tip = "Remembers where you accept and turn in quests and where your objective counters went up (account wide), so your other characters see them on the map too." },
     { key = "shareLearned", name = "Share learned data with guild and group", tip = "Sends what you learned and the data does not have yet (only numbers: quest, NPC, map and item numbers, coordinates) to Questdon players in your guild and group. What two or more players reported is used by everyone, also when this is off.", parent = "learnQuests" },

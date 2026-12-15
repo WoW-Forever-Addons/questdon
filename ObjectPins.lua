@@ -10,6 +10,10 @@ local L = ns.L
 -- world map gets only the points of the map it shows (a frame on the world map looks every 0.25 s).
 ---------------------------------------------------------------------------
 if type(ns.defaults) == "table" and ns.defaults.objectPins == nil then ns.defaults.objectPins = true end
+-- (15.12.2026, Daniel: "blood of heroes hätte ich gerne eine option, dass es auch auf der minimap angezeigt wird",
+-- gewählt ab Werk aus) objectPinsMinimap: the same places on the minimap, under objectPins (off with it). Its own
+-- DonMap source "objectsMini" with every place of every map (about 150), DonMap's clock places them around the player.
+if type(ns.defaults) == "table" and ns.defaults.objectPinsMinimap == nil then ns.defaults.objectPinsMinimap = false end
 
 local SIZE, GROUP = 12, 10 -- GROUP: screen pixels, closer points become one pin
 local MAP_TICK = 0.25
@@ -20,9 +24,11 @@ local B36 = {}
 for i = 0, 35 do B36[("0123456789abcdefghijklmnopqrstuvwxyz"):sub(i + 1, i + 1)] = i end
 
 local src, mapWatch, sig
+local mini, miniSig
 local stats = { builds = 0, points = 0 }
 
 local function On() return ns.db and ns.db.objectPins ~= false or false end
+local function MiniOn() return On() and ns.db.objectPinsMinimap == true or false end
 
 local function ItemIcon(id)
   local t = id and C_Item and C_Item.GetItemIconByID and ns.Value(C_Item.GetItemIconByID, id)
@@ -87,6 +93,35 @@ function ns.ObjectWorldTick(force)
   end
 end
 
+-- every place of every map for the minimap, copies (the world map's points stay its own)
+local function AllPoints()
+  local maps, seen = {}, {}
+  for _, o in pairs(type(ns.MAP_OBJECTS) == "table" and ns.MAP_OBJECTS or {}) do
+    for m in pairs(type(o) == "table" and type(o.maps) == "table" and o.maps or {}) do
+      if not seen[m] then seen[m] = true maps[#maps + 1] = m end
+    end
+  end
+  table.sort(maps)
+  local list = {}
+  for _, m in ipairs(maps) do
+    for _, p in ipairs(Points(m)) do
+      list[#list + 1] = { mapID = p.mapID, x = p.x, y = p.y, only = true, object = p.object, key = p.key, world = false }
+    end
+  end
+  return list
+end
+
+function ns.ObjectMiniTick(force)
+  if not mini then return end
+  local s = MiniOn() and "on" or "off"
+  if force or s ~= miniSig then
+    miniSig = s
+    local list = s == "on" and AllPoints() or {}
+    mini:SetPoints(list, s .. ":" .. #list)
+    mini:Update("minimap")
+  end
+end
+
 function ns.ObjectPinTooltip(points)
   points = type(points) == "table" and points or {}
   local o = points[1] and type(ns.MAP_OBJECTS) == "table" and ns.MAP_OBJECTS[points[1].object]
@@ -97,8 +132,9 @@ function ns.ObjectPinTooltip(points)
   return "|T" .. icon .. ":16:16|t " .. ObjectName(o), lines, L["Click: arrow. Shift-right-click: hide (back in the options)"], icon
 end
 
-local function NewPin(parent, size)
+local function NewPin(parent, size, where)
   local b = CreateFrame("Button", nil, parent)
+  b.qdWhere = where
   b:SetSize(size, size)
   b.Ring = b:CreateTexture(nil, "BACKGROUND")
   b.Ring:SetAllPoints(b)
@@ -123,6 +159,14 @@ local function NewPin(parent, size)
     -- einblendbar ist") switches the option objectPins off, one chat line names where it comes back
     if button == "RightButton" and IsShiftKeyDown and IsShiftKeyDown() then
       ns.PinCardHide(self)
+      -- (15.12.2026) on the minimap only the minimap switch goes off, the world map keeps them
+      if self.qdWhere == "minimap" then
+        if ns.db then ns.db.objectPinsMinimap = false end
+        if ns.OptionChanged then ns.OptionChanged("objectPinsMinimap") else ns.RefreshObjectPins() end
+        print("|cff3fa9f5Questdon|r: " .. L["Blood of Heroes hidden on the minimap. Show it again: options, %s, \"%s\"."]:format(L["Map"],
+          L["Blood of Heroes on the minimap too"]))
+        return
+      end
       if ns.db then ns.db.objectPins = false end
       if ns.OptionChanged then ns.OptionChanged("objectPins") else ns.RefreshObjectPins() end
       print("|cff3fa9f5Questdon|r: " .. L["Blood of Heroes hidden on the map. Show it again: options, %s, \"%s\"."]:format(L["Map"],
@@ -132,7 +176,7 @@ local function NewPin(parent, size)
     if button == "LeftButton" and ns.PointArrowFromPin then
       local o = type(ns.MAP_OBJECTS) == "table" and ns.MAP_OBJECTS[p.object]
       ns.PointArrowFromPin(p.mapID, p.x, p.y, o and ObjectName(o) or "?", "object")
-    elseif button == "RightButton" and WorldMapFrame and WorldMapFrame.NavigateToParentMap then
+    elseif button == "RightButton" and self.qdWhere ~= "minimap" and WorldMapFrame and WorldMapFrame.NavigateToParentMap then
       WorldMapFrame:NavigateToParentMap()
     end
   end))
@@ -170,15 +214,23 @@ local function Setup()
   })
   Watch()
   ns.ObjectWorldTick(true)
+  mini = DonMapAPI.Register("objectsMini", {
+    title = "Questdon: " .. L["Blood of Heroes on the minimap too"], layer = 1, world = false, minimap = MiniOn,
+    size = function() local s = SIZE * math.max(0.25, math.min(2, tonumber(ns.db and ns.db.minimapPinScale) or 1)) return s, s + 2 end,
+    group = { minimap = GROUP }, newPin = NewPin, paint = Paint,
+  })
+  ns.ObjectMiniTick(true)
 end
 ns.SetupObjectPins = Setup -- (tests)
 ns.ObjectSource = function() return src end -- (tests)
+ns.ObjectMiniSource = function() return mini end -- (tests)
 ns.ObjectPinStats = function() return stats end -- (tests)
 ns.ObjectNewPin = NewPin -- (tests)
 
 function ns.RefreshObjectPins()
   if not src then return Setup() end
   ns.ObjectWorldTick(true)
+  ns.ObjectMiniTick(true)
 end
 
 ns.OnInit(Setup)

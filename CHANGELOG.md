@@ -1,5 +1,9 @@
 # Changes
 
+## 1.14.3
+
+- **Blood of Heroes on the minimap too:** a new switch under "Blood of Heroes on the map" (options, Map), off by default. While it is on, the places of Blood of Heroes in the Plaguelands show on the minimap around you as well; mouse over: what it is, click: the arrow leads you there. Shift-right-click on one of them hides them on the minimap only, the world map keeps them.
+
 ## 1.14.2
 
 - **Small XP bar with rested XP and tooltip:** the thin XP bar at the bottom of the quest list (shown while the big XP bar is off) now also shows your rested XP as a pale part, and mousing over it shows the same details as the big bar: XP, still needed, finished quests, rested XP, XP per hour and time to the next level (thanks user_pv6qrz32ghuma5bc).
