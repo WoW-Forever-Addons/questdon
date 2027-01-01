@@ -1025,3 +1025,20 @@ L["Rare mobs on the world map. Mouse over: level, respawn time and loot with its
 -- (15.12.2026) the reward suggestion back in the window
 L["Suggest a reward for your class"] = "직업에 맞는 보상 추천"
 L["A green glow marks the reward that is the biggest upgrade over what you wear, scored for your class and talent tree. When none is, it marks the one players of your class pick most. Switch it off when another addon already marks your rewards."] = "직업과 특성 트리 기준으로 지금 착용한 장비보다 가장 크게 좋아지는 보상에 초록색 빛을 표시합니다. 더 나은 보상이 없으면 같은 직업의 플레이어가 가장 많이 고른 보상을 표시합니다. 다른 애드온이 이미 보상을 표시한다면 끄세요."
+-- (23.12.2026) the minimized quest list
+L["Keep the picked quest when minimized"] = "최소화해도 선택한 퀘스트 유지"
+L["Minimized, the quest list still shows the picked quest with its compass. Off: only the title bar stays."] = "최소화해도 퀘스트 목록에 선택한 퀘스트와 나침반이 표시됩니다. 끄면 제목 표시줄만 남습니다."
+L["Minimize in raids"] = "공격대에서 최소화"
+L["Minimizes the quest list when you enter a raid and puts it back as it was when you leave. Open it yourself in the raid and it stays open until you leave."] = "공격대에 들어가면 퀘스트 목록을 최소화하고 나오면 원래대로 되돌립니다. 공격대 안에서 직접 펼치면 나올 때까지 펼쳐진 채로 유지됩니다."
+-- (23.12.2026) the recipe list
+L["Recipe list"] = "제조법 목록"
+L["Recipes"] = "제조법"
+L["The recipes you track in the profession window, in a window beside the quest list: the reagents with what you have, an X to stop tracking, Shift-click to search in the auction house. Takes the place of Blizzard's list."] = "전문 기술 창에서 추적하는 제조법을 퀘스트 목록 옆 창에 표시합니다: 재료와 보유 수량, X로 추적 중지, Shift-클릭으로 경매장 검색. 블리자드 목록을 대신합니다."
+L["Stop tracking this recipe"] = "이 제조법 추적 중지"
+L["Open the auction house to search."] = "검색하려면 경매장을 여세요."
+L["The game is still loading this item. Try again in a moment."] = "게임이 아직 이 아이템을 불러오는 중입니다. 잠시 후 다시 시도하세요."
+L["Click: open the recipe."] = "클릭: 제조법 열기."
+L["Shift-click: search it in the auction house."] = "Shift-클릭: 경매장에서 검색."
+L["In the bags"] = "가방"
+L["In the bank"] = "은행"
+L["Right-click: back beside the quest list."] = "오른쪽 클릭: 퀘스트 목록 옆으로 되돌리기."

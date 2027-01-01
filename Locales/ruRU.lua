@@ -1025,3 +1025,20 @@ L["Rare mobs on the world map. Mouse over: level, respawn time and loot with its
 -- (15.12.2026) the reward suggestion back in the window
 L["Suggest a reward for your class"] = "Предлагать награду для вашего класса"
 L["A green glow marks the reward that is the biggest upgrade over what you wear, scored for your class and talent tree. When none is, it marks the one players of your class pick most. Switch it off when another addon already marks your rewards."] = "Зелёное свечение отмечает награду, которая сильнее всего улучшает надетое на вас снаряжение, с оценкой для вашего класса и ветки талантов. Если лучше нет ни одной, отмечается награда, которую чаще всего выбирают игроки вашего класса. Выключите, если ваши награды уже отмечает другой аддон."
+-- (23.12.2026) the minimized quest list
+L["Keep the picked quest when minimized"] = "Оставлять выбранное задание в свёрнутом списке"
+L["Minimized, the quest list still shows the picked quest with its compass. Off: only the title bar stays."] = "Свёрнутый список заданий по-прежнему показывает выбранное задание с компасом. Выключено: остаётся только заголовок."
+L["Minimize in raids"] = "Сворачивать в рейдах"
+L["Minimizes the quest list when you enter a raid and puts it back as it was when you leave. Open it yourself in the raid and it stays open until you leave."] = "Сворачивает список заданий при входе в рейд и возвращает прежний вид при выходе. Если развернуть его в рейде самому, он останется открытым до выхода."
+-- (23.12.2026) the recipe list
+L["Recipe list"] = "Список рецептов"
+L["Recipes"] = "Рецепты"
+L["The recipes you track in the profession window, in a window beside the quest list: the reagents with what you have, an X to stop tracking, Shift-click to search in the auction house. Takes the place of Blizzard's list."] = "Рецепты, отслеживаемые в окне профессии, в окне рядом со списком заданий: реагенты и их количество у вас, крестик прекращает отслеживание, Shift-щелчок ищет на аукционе. Заменяет список Blizzard."
+L["Stop tracking this recipe"] = "Прекратить отслеживание рецепта"
+L["Open the auction house to search."] = "Откройте аукцион, чтобы искать."
+L["The game is still loading this item. Try again in a moment."] = "Игра ещё загружает этот предмет. Повторите чуть позже."
+L["Click: open the recipe."] = "Щелчок: открыть рецепт."
+L["Shift-click: search it in the auction house."] = "Shift-щелчок: искать на аукционе."
+L["In the bags"] = "В сумках"
+L["In the bank"] = "В банке"
+L["Right-click: back beside the quest list."] = "Щелчок правой кнопкой: вернуть к списку заданий."

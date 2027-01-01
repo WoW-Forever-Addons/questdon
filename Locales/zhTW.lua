@@ -1025,3 +1025,20 @@ L["Rare mobs on the world map. Mouse over: level, respawn time and loot with its
 -- (15.12.2026) the reward suggestion back in the window
 L["Suggest a reward for your class"] = "為你的職業推薦獎勵"
 L["A green glow marks the reward that is the biggest upgrade over what you wear, scored for your class and talent tree. When none is, it marks the one players of your class pick most. Switch it off when another addon already marks your rewards."] = "綠色光暈標示對你的職業與天賦樹來說，比你身上裝備提升最多的獎勵。如果沒有更好的，則標示你這個職業的玩家最常選的那一件。如果已有其他插件標示你的獎勵，可以關閉此功能。"
+-- (23.12.2026) the minimized quest list
+L["Keep the picked quest when minimized"] = "最小化時保留選取的任務"
+L["Minimized, the quest list still shows the picked quest with its compass. Off: only the title bar stays."] = "最小化後，任務清單仍顯示選取的任務與羅盤。關閉：只留下標題列。"
+L["Minimize in raids"] = "在團隊副本中最小化"
+L["Minimizes the quest list when you enter a raid and puts it back as it was when you leave. Open it yourself in the raid and it stays open until you leave."] = "進入團隊副本時最小化任務清單，離開時恢復原狀。若你在副本中自行展開，則會保持展開直到離開。"
+-- (23.12.2026) the recipe list
+L["Recipe list"] = "配方清單"
+L["Recipes"] = "配方"
+L["The recipes you track in the profession window, in a window beside the quest list: the reagents with what you have, an X to stop tracking, Shift-click to search in the auction house. Takes the place of Blizzard's list."] = "你在專業視窗追蹤的配方，顯示在任務清單旁的視窗：材料與持有數量、按 X 停止追蹤、Shift-點擊在拍賣場搜尋。取代暴雪的清單。"
+L["Stop tracking this recipe"] = "停止追蹤此配方"
+L["Open the auction house to search."] = "開啟拍賣場才能搜尋。"
+L["The game is still loading this item. Try again in a moment."] = "遊戲仍在載入此物品，請稍後再試。"
+L["Click: open the recipe."] = "點擊：開啟配方。"
+L["Shift-click: search it in the auction house."] = "Shift-點擊：在拍賣場搜尋。"
+L["In the bags"] = "背包中"
+L["In the bank"] = "銀行中"
+L["Right-click: back beside the quest list."] = "右鍵點擊：回到任務清單旁。"

@@ -1046,6 +1046,17 @@ local function Channels()
   return list
 end
 
+-- (01.01.2027, DonCore module Version) the Don addons tell their version numbers through Questdon's open channel too,
+-- under the same conditions as Questdon's own lines (option shareChannel, the channel joined and not refused)
+do
+  local Ver = LibStub("DonCore-1.0"):Get("Version", 1)
+  if Ver then
+    Ver:AddChannel(function()
+      return not refusedChannel and ChannelWanted() and chan.name and ChannelID(chan.name) or nil
+    end)
+  end
+end
+
 local function Register()
   if registered then return true end
   if not (C_ChatInfo and type(C_ChatInfo.RegisterAddonMessagePrefix) == "function") then return false end

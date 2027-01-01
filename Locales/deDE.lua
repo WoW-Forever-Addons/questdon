@@ -1008,3 +1008,20 @@ L["Rare mobs on the world map. Mouse over: level, respawn time and loot with its
 -- (15.12.2026) the reward suggestion back in the window
 L["Suggest a reward for your class"] = "Belohnung für deine Klasse vorschlagen"
 L["A green glow marks the reward that is the biggest upgrade over what you wear, scored for your class and talent tree. When none is, it marks the one players of your class pick most. Switch it off when another addon already marks your rewards."] = "Ein grüner Schimmer markiert die Belohnung, die das größte Upgrade gegenüber deiner Ausrüstung ist, bewertet für deine Klasse und deinen Talentbaum. Ist keine besser, markiert er die, die Spieler deiner Klasse am häufigsten wählen. Schalte ihn aus, wenn schon ein anderes Addon deine Belohnungen markiert."
+-- (23.12.2026) the minimized quest list
+L["Keep the picked quest when minimized"] = "Gewählte Quest minimiert behalten"
+L["Minimized, the quest list still shows the picked quest with its compass. Off: only the title bar stays."] = "Minimiert zeigt die Questliste weiter die gewählte Quest mit Kompass. Aus: nur die Kopfzeile bleibt."
+L["Minimize in raids"] = "In Schlachtzügen minimieren"
+L["Minimizes the quest list when you enter a raid and puts it back as it was when you leave. Open it yourself in the raid and it stays open until you leave."] = "Minimiert die Questliste beim Betreten eines Schlachtzugs und stellt sie beim Verlassen wieder her wie vorher. Klappst du sie im Schlachtzug selbst auf, bleibt sie offen, bis du gehst."
+-- (23.12.2026) the recipe list
+L["Recipe list"] = "Rezeptliste"
+L["Recipes"] = "Rezepte"
+L["The recipes you track in the profession window, in a window beside the quest list: the reagents with what you have, an X to stop tracking, Shift-click to search in the auction house. Takes the place of Blizzard's list."] = "Die Rezepte, die du im Berufsfenster verfolgst, in einem Fenster neben der Questliste: die Materialien mit deinem Bestand, ein X zum Beenden, Umschalt-Klick sucht im Auktionshaus. Ersetzt Blizzards Liste."
+L["Stop tracking this recipe"] = "Rezept nicht mehr verfolgen"
+L["Open the auction house to search."] = "Zum Suchen das Auktionshaus öffnen."
+L["The game is still loading this item. Try again in a moment."] = "Das Spiel lädt diesen Gegenstand noch. Gleich nochmal versuchen."
+L["Click: open the recipe."] = "Klick: Rezept öffnen."
+L["Shift-click: search it in the auction house."] = "Umschalt-Klick: im Auktionshaus suchen."
+L["In the bags"] = "In den Taschen"
+L["In the bank"] = "Auf der Bank"
+L["Right-click: back beside the quest list."] = "Rechtsklick: zurück neben die Questliste."

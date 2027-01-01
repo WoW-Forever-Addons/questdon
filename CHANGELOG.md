@@ -1,5 +1,11 @@
 # Changes
 
+## 1.15.0
+
+- **Recipe list:** recipes you track in the profession window show in a window beside the quest list, with what you have and what you need. The X stops tracking, Shift-click on a reagent searches for it in the auction house. It takes the place of Blizzard's list (switch "Recipe list"). WoW Forever only.
+- **A minimized quest list is really small:** only its head line stays, without the picked quest, compass or item buttons. New switches: "Keep the picked quest when minimized" (as before) and "Minimize in raids", both off by default.
+- **Note about a newer version:** at the start of the game one line in the chat tells you when another player has a newer version of Questdon. A switch in the options turns it off.
+
 ## 1.14.5
 
 - **Reward suggestion can be switched off:** "Suggest a reward for your class" is back in the options (Accept and turn in), on by default. Switch it off to drop the green glow on the suggested quest reward, for example when another addon already marks your rewards (thanks bigpaul2222).

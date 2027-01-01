@@ -57,11 +57,11 @@ function ns.GuideActive()
 end
 
 function ns.TrackerOn() return DB().tracker ~= false end
--- the compass in our window (the arrow keeps working for it, Arrow.lua Runs); (1.3.7) also while the list is
--- folded: the card with the compass stays
+-- the compass in our window (the arrow keeps working for it, Arrow.lua Runs); (23.12.2026) folded the list is only its
+-- title bar and has no compass, unless the picked quest stays (ListFold.lua)
 function ns.TrackerCompassActive()
   local db = DB()
-  return not ns.GuideActive() and db.tracker ~= false and db.trackerCompass ~= false and panel ~= nil and panel:IsShown() or false
+  return not ns.GuideActive() and db.tracker ~= false and db.trackerCompass ~= false and panel ~= nil and panel:IsShown() and not ns.TrackerSmall() or false
 end
 
 ---------------------------------------------------------------------------
@@ -143,7 +143,8 @@ local function ApplyBlizzTracker()
   if ns.True(ns.Value(InCombatLockdown)) then return end
   local db = DB()
   local hide = db.tracker ~= false and db.trackerHideBlizz ~= false and panel ~= nil and panel:IsShown()
-  local parts = hide and RecipesTracked() or false
+  -- (23.12.2026) with Questdon's own recipe list (RecipeList.lua) the recipes of Blizzard's go too: the whole frame
+  local parts = hide and not (ns.RecipeListOn and ns.RecipeListOn()) and RecipesTracked() or false
   ApplyQuestParts(parts)
   if parts then hide = false end
   if hide then
@@ -1410,6 +1411,7 @@ local ITEM_GAP = 4
 -- window stands at the screen's left edge.
 function ns.TrackerItemSpots(fn)
   if not panel or itemRowN == 0 or DB().tracker == false or not panel:IsShown() then return end
+  if ns.TrackerSmall() then return 1, 0 end -- (23.12.2026) no spots; in a fight the buttons left turn invisible
   local body = panel._body
   local top = body and ns.Num(ns.Value(body.GetTop, body))
   local left, right = ns.Num(ns.Value(panel.GetLeft, panel)), ns.Num(ns.Value(panel.GetRight, panel))
@@ -2094,6 +2096,8 @@ function DG.Switch(inst)
   local other = DG[game and "seg_don" or "seg_game"]
   if other and other.Hide then other:Hide() end
   DG.inst = inst
+  if ns.TrackerSmall() then seg:Hide() DG.TitleBack() return seg end -- (23.12.2026) folded: only the title bar
+  if seg.Show then seg:Show() end
   local width = (panel and panel._width or 300)
   seg:Update()
   if DG.InHeader(seg, width) then return seg end
@@ -2103,7 +2107,7 @@ function DG.Switch(inst)
   DG.Small(seg)
   seg:Layout(math.max(60, math.min(width - 16, DG.HEADER_MAX)))
   local holder = Style.Content(panel, seg, DG.HEADER_H + 4)
-  if holder and holder.SetKeepWhenCollapsed then holder:SetKeepWhenCollapsed(true) end
+  if holder and holder.SetKeepWhenCollapsed then holder:SetKeepWhenCollapsed(ns.TrackerKeepsPicked()) end
   return seg
 end
 -- (21.11.2026, Daniel: "die knöpfe sind natürlich immens groß, bekommen wir die oben rechts neben 'Quests' hin? Sie dürfen
@@ -2435,21 +2439,16 @@ local function Build()
     cardH = h
     card:Show()
     local holder = Style.Content(panel, card, h)
-    if holder and holder.SetKeepWhenCollapsed then holder:SetKeepWhenCollapsed(true) end
+    if holder and holder.SetKeepWhenCollapsed then holder:SetKeepWhenCollapsed(ns.TrackerKeepsPicked()) end
     if focus then ns.TrackerItemSpot(holder, focus.questID) end
     -- (18.10., Daniel: "Leveldon off and reloaded, Questdon showed only one quest though more were in the log") the
     -- list was folded: only the card stays then, which looked like a list of one. A line under the card says how many
-    -- more there are; a click opens the list.
+    -- more there are; a click opens the list. (23.12.2026) only when the card stays (trackerKeepPicked)
     local others = #list - (focus and 1 or 0)
-    if panel.IsCollapsed and panel:IsCollapsed() and others > 0 then
+    if ns.TrackerKeepsPicked() and panel.IsCollapsed and panel:IsCollapsed() and others > 0 then
       local fold = Style.Row(panel):SetText(L["+%d more quests"]:format(others), B.textHint or "textHint")
         :SetValue("+", B.textHint or "textHint")
-        :SetOnClick(function()
-          panel:SetCollapsed(false)
-          lastSig = nil
-          if ns.ApplyArrowLook then ns.ApplyArrowLook() end
-          ns.QueueRefresh("tracker")
-        end)
+        :SetOnClick(function() ns.FoldTracker(false) end)
         :SetTooltip(function() return L["Collapse or expand"] end)
       if fold.SetKeepWhenCollapsed then fold:SetKeepWhenCollapsed(true) end
     end
@@ -2837,6 +2836,7 @@ ns.SyncArrowData = SyncArrowData
 function ns.SyncArrowWithList()
   local db = DB()
   SyncArrowData(db)
+  if ns.UpdateRecipeList then ns.UpdateRecipeList() end
   if ns.ApplyArrow then ns.ApplyArrow() end
   if ns.RefreshSettingsUI then pcall(ns.RefreshSettingsUI) end
 end
@@ -3049,6 +3049,7 @@ function ns.SetTrackerLook(i)
   db.trackerLook = i
   ns.ApplyTrackerChrome()
   ns.UpdateTracker(true)
+  if ns.UpdateRecipeList then ns.UpdateRecipeList() end
   if ns.RefreshSettingsUI then ns.RefreshSettingsUI() end
 end
 -- (12.11.2026) the game look: the head's buttons only while the mouse is over the list (the fold button stays)
@@ -3088,11 +3089,7 @@ local function Create()
     },
     get = Get, set = Set,
     defaultPoint = { "TOPRIGHT", "TOPRIGHT", -60, -240 },
-    onCollapse = function()
-      lastSig = nil
-      if ns.ApplyArrowLook then ns.ApplyArrowLook() end
-      ns.QueueRefresh("tracker")
-    end,
+    onCollapse = function() ns.TrackerFoldChanged() end, -- ListFold.lua
     onClose = CloseList,
   })
   if panel._header and panel._header.EnableMouseWheel then

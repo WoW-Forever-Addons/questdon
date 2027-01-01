@@ -366,7 +366,7 @@ local function PoolButton(i)
   if b then return b end
   b = Kit.ItemButton("QuestdonListItem" .. i, UIParent, { size = LIST_SIZE })
   b:Hide()
-  b:SetScript("OnEnter", function(self) ButtonTooltip(self, L["Click: use."]) end)
+  b:SetScript("OnEnter", function(self) if self.shownAlpha ~= 0 then ButtonTooltip(self, L["Click: use."]) end end)
   b:SetScript("OnLeave", function(self) ns.Style.HideTooltip(self) end)
   pool[i] = b
   return b

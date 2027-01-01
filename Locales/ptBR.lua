@@ -991,3 +991,20 @@ L["Rare mobs on the world map. Mouse over: level, respawn time and loot with its
 -- (15.12.2026) the reward suggestion back in the window
 L["Suggest a reward for your class"] = "Sugerir uma recompensa para sua classe"
 L["A green glow marks the reward that is the biggest upgrade over what you wear, scored for your class and talent tree. When none is, it marks the one players of your class pick most. Switch it off when another addon already marks your rewards."] = "Um brilho verde marca a recompensa que mais melhora o que você está usando, avaliada para a sua classe e árvore de talentos. Se nenhuma for melhor, marca a que os jogadores da sua classe mais escolhem. Desligue se outro addon já marca as suas recompensas."
+-- (23.12.2026) the minimized quest list
+L["Keep the picked quest when minimized"] = "Manter a missão escolhida ao minimizar"
+L["Minimized, the quest list still shows the picked quest with its compass. Off: only the title bar stays."] = "Minimizada, a lista de missões ainda mostra a missão escolhida com a bússola. Desligado: só fica a barra de título."
+L["Minimize in raids"] = "Minimizar em raides"
+L["Minimizes the quest list when you enter a raid and puts it back as it was when you leave. Open it yourself in the raid and it stays open until you leave."] = "Minimiza a lista de missões ao entrar em um raide e a devolve como estava ao sair. Se você a abrir no raide, ela fica aberta até você sair."
+-- (23.12.2026) the recipe list
+L["Recipe list"] = "Lista de receitas"
+L["Recipes"] = "Receitas"
+L["The recipes you track in the profession window, in a window beside the quest list: the reagents with what you have, an X to stop tracking, Shift-click to search in the auction house. Takes the place of Blizzard's list."] = "As receitas que você acompanha na janela de profissão, em uma janela ao lado da lista de missões: os reagentes com o que você tem, um X para parar de acompanhar, Shift-clique para buscar na casa de leilões. Substitui a lista da Blizzard."
+L["Stop tracking this recipe"] = "Parar de acompanhar esta receita"
+L["Open the auction house to search."] = "Abra a casa de leilões para buscar."
+L["The game is still loading this item. Try again in a moment."] = "O jogo ainda está carregando este item. Tente de novo em instantes."
+L["Click: open the recipe."] = "Clique: abrir a receita."
+L["Shift-click: search it in the auction house."] = "Shift-clique: buscar na casa de leilões."
+L["In the bags"] = "Nas bolsas"
+L["In the bank"] = "No banco"
+L["Right-click: back beside the quest list."] = "Clique direito: voltar para o lado da lista de missões."

@@ -37,9 +37,9 @@ local TABS = {
   { key = "list", title = "Quest list and arrow", pic = "opt_list",
     text = "Your quests in Questdon's list with a compass, and the arrow that leads you to the next objective.",
     -- (25.10., Daniel: "you cannot tell at first sight which option is for the list and which for the arrow") headers
-    main = { "header:Quest list", "tracker",
+    main = { "header:Quest list", "tracker", "trackerRaidFold", "trackerKeepPicked",
       "header:Direction arrow", "wayMode" },
-    more = { "header:Quest list", "trackerHideGrey",
+    more = { "header:Quest list", "trackerHideGrey", "recipeList",
       "header:Direction arrow", "arrowLocked", "button:arrow",
       "header:Targeting and waypoints", "targetButton", "exportTomTom" } },
   -- (12.11.2026, Daniel: "einen Reiter ... der nur das Aussehen von Questdon inne hat. Also Liste, Pins, XP Leiste",
@@ -56,7 +56,9 @@ local TABS = {
     more = { "header:Quest list", "trackerScale",
       "header:Map", "mapPinScale", "minimapPinScale", "wayPinScale",
       "header:Direction arrow", "arrowPlain", "arrowScale",
-      "header:XP bar", "xpBarScale", "xpBarWidth" } },
+      "header:XP bar", "xpBarScale", "xpBarWidth",
+      -- (01.01.2027) the note at the start of the game when a newer version is out (DonCore, ns.VersionOption)
+      "header:Windows", "versionNote" } },
   { key = "accept", title = "Accept and turn in", pic = "opt_accept",
     text = "Quests taken and turned in for you, the reward that suits you marked, a sound when something is done.",
     -- (15.12.2026, CurseForge bigpaul2222) the reward suggestion back as a switch, under the turn-in

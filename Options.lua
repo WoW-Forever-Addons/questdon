@@ -160,6 +160,11 @@ local PAGES = {
       end },
     -- (1.3.7, Discord: "how do I remove low level quests from the quest panel?")
     { key = "trackerHideGrey", name = "Hide grey quests", tip = "Quests that give no XP for your level are not listed at all. Off: they are folded into one line at the bottom.", parent = "tracker", onChange = function() if ns.UpdateTracker then ns.UpdateTracker(true) end end },
+    -- (23.12.2026, Daniel: "manchmal im raid z.b. will ich möglichst wenig sehen") ListFold.lua
+    { key = "trackerKeepPicked", name = "Keep the picked quest when minimized", tip = "Minimized, the quest list still shows the picked quest with its compass. Off: only the title bar stays.", parent = "tracker", onChange = function() if ns.TrackerFoldChanged then ns.TrackerFoldChanged() end end },
+    { key = "trackerRaidFold", name = "Minimize in raids", tip = "Minimizes the quest list when you enter a raid and puts it back as it was when you leave. Open it yourself in the raid and it stays open until you leave.", parent = "tracker", onChange = function() if ns.TrackerRaidCheck then ns.TrackerRaidCheck() end end },
+    -- (23.12.2026, Daniel: "eine zweite Liste, die dann neben Questdons Liste aufgeht") RecipeList.lua, Forever only (below)
+    { key = "recipeList", name = "Recipe list", tip = "The recipes you track in the profession window, in a window beside the quest list: the reagents with what you have, an X to stop tracking, Shift-click to search in the auction house. Takes the place of Blizzard's list.", parent = "tracker", onChange = function() if ns.UpdateRecipeList then ns.UpdateRecipeList() end if ns.ApplyBlizzTracker then ns.ApplyBlizzTracker() end end },
     -- (08.12.2026, CurseForge user_jbjc80ourv9usjz6: "an option to enable \"Natural Scrolling\" for the quest list")
     { key = "trackerScale", kind = "slider", name = "Text size", tip = "Size of the quest list and its text. Ctrl + mouse wheel over the title bar does it too.", min = SMIN, max = SMAX, step = 0.05, parent = "tracker", onChange = function() local f = ns.TrackerFrame and ns.TrackerFrame() if f and ns.TrackerScale then ns.TrackerScale(ns.db.trackerScale, true) elseif f then f:SetPanelScale(ns.db.trackerScale, true) end if ns.UpdateTracker then ns.UpdateTracker(true) end end },
     -- (12.11.2026, Daniel: the list as an option "mehr wie blizzards eigene") one choice instead of the switch "No background
@@ -199,6 +204,8 @@ local PAGES = {
       if ns.QuestBookReset then ns.QuestBookReset() end
       if ns.DialogsReset then ns.DialogsReset() end
     end }),
+    -- (01.01.2027) the note at the start of the game when a newer version is out (DonCore Settings 9, module Version)
+    ns.VersionOption({ addon = "Questdon" }),
   } },
   { title = "Signals", tip = "Sound and message when something is done, and the nearest quest (/qd next).", items = {
     { header = "When something is done" },
@@ -225,6 +232,12 @@ local PAGES = {
     { key = "exportTomTom", name = "Set TomTom waypoint", tip = "Also sets the spot the arrow points at as a TomTom waypoint. Needs TomTom.", onChange = SyncWaypoint },
   } },
 }
+
+if not ns.RecipeListOn then -- Era: no recipe tracking, no module, no switch
+  for _, page in ipairs(PAGES) do
+    for i = #page.items, 1, -1 do if page.items[i].key == "recipeList" then table.remove(page.items, i) end end
+  end
+end
 
 -- (10.11.2026, Daniel: fewer switches) areas, dungeon entrances on the minimap and the routes of walking NPCs lost
 -- their own switches: they follow the switch they belong to, here and with the map styles (Setup.lua)
@@ -326,6 +339,7 @@ local TOOLS = {
     "The window from the first start: Questdon's symbols, Questdon's dots or only the game's map, and the most used switches. Also /qd setup." },
   { "Reset positions", "Reset", function()
       if ns.ResetTrackerPosition then ns.ResetTrackerPosition() end
+      if ns.ResetRecipeListPosition then ns.ResetRecipeListPosition() end
       if ns.ResetArrowPosition then ns.ResetArrowPosition() end
       if ns.ResetXPBarPosition then ns.ResetXPBarPosition() end
       if ns.ResetButtonPosition then ns.ResetButtonPosition() end

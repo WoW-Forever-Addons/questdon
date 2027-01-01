@@ -1,6 +1,265 @@
-local M = LibStub("DonCore-1.0"):NewModule("Settings", 8)
+---------------------------------------------------------------------------
+-- Version (module "Version", minor 1, 01.01.2027, Daniel: "mache bei allen addons eine kurze chat notiz beim
+-- spielstart, wenn die version nicht aktuell ist"; chosen: through other players). It lives in this file because every
+-- Don addon loads Settings.lua; it is a module of its own with its own minor.
+-- An addon cannot look at CurseForge, so the Don addons tell each other their version numbers: one unseen addon
+-- message (prefix "DonVer", "v1 Questdon=1.15.0 Geardon=1.10.0 ...") to the guild and the group some seconds after the
+-- login and on joining a group, and through a channel an addon names (AddChannel; Questdon's open channel). Who hears
+-- an older version than their own answers once after a short random wait, unless somebody else did. The highest
+-- version heard is kept in the addon's saved options (db.versionSeen); at the next start of the game one line in the
+-- chat says so (switch db.versionNote, on; nil counts as on). Nothing else is shown, nothing during the session.
+-- Settings:Attach registers every addon by itself: V:Register(addonName, getDB, say).
+---------------------------------------------------------------------------
+do
+  local V = LibStub("DonCore-1.0"):NewModule("Version", 1)
+  if V then
+    V.addons = V.addons or {}     -- addon (folder name) -> { db = function, say = function }
+    V.order = V.order or {}
+    V.channels = V.channels or {} -- functions that give the id of a chat channel or nil
+    V.sent = V.sent or {}         -- chat key -> time of the last line sent
+    V.good = V.good or {}         -- chat key -> time of the last line heard with nothing older than ours
+    V.pending = V.pending or {}
+    local PREFIX, HEAD, MAXLEN = "DonVer", "v1", 240
+    local GAP, START, LATE = 60, 15, 120
+    V.PREFIX = PREFIX
+
+    local MSG = "Version %s is out, you have %s. Update it where you got the addon."
+    local OPT = "Note when a newer version is out"
+    local TIP = "On: at the start of the game one line in the chat when another player has a newer version of %s. For that the Don addons tell their version numbers to your guild and group, unseen. Off: no note."
+    local WORDS = {
+      deDE = { [MSG] = "Version %s ist erschienen, du hast %s. Aktualisiere das Addon dort, wo du es herhast.",
+        [OPT] = "Hinweis, wenn es eine neuere Version gibt",
+        [TIP] = "An: beim Spielstart eine Zeile im Chat, wenn ein anderer Spieler eine neuere Version von %s hat. Dafür nennen die Don-Addons ihre Versionsnummern unsichtbar an Gilde und Gruppe. Aus: kein Hinweis." },
+      esES = { [MSG] = "Ha salido la versión %s, tienes la %s. Actualiza el addon donde lo conseguiste.",
+        [OPT] = "Avisar cuando haya una versión más reciente",
+        [TIP] = "Activado: al iniciar el juego, una línea en el chat cuando otro jugador tiene una versión más reciente de %s. Para ello los addons Don comunican sus números de versión a tu hermandad y a tu grupo, sin que se vea. Desactivado: sin aviso." },
+      esMX = { [MSG] = "Salió la versión %s, tienes la %s. Actualiza el addon donde lo conseguiste.",
+        [OPT] = "Avisar cuando haya una versión más reciente",
+        [TIP] = "Activado: al iniciar el juego, una línea en el chat cuando otro jugador tiene una versión más reciente de %s. Para ello los addons Don comunican sus números de versión a tu hermandad y a tu grupo, sin que se vea. Desactivado: sin aviso." },
+      frFR = { [MSG] = "La version %s est sortie, vous avez la %s. Mettez l'addon à jour là où vous l'avez obtenu.",
+        [OPT] = "Prévenir quand une version plus récente existe",
+        [TIP] = "Activé : au lancement du jeu, une ligne dans le chat quand un autre joueur a une version plus récente de %s. Pour cela, les addons Don communiquent leurs numéros de version à votre guilde et à votre groupe, sans rien afficher. Désactivé : aucun message." },
+      koKR = { [MSG] = "%s 버전이 나왔습니다. 현재 버전은 %s입니다. 애드온을 받은 곳에서 업데이트하세요.",
+        [OPT] = "새 버전이 나오면 알림",
+        [TIP] = "켜기: 다른 플레이어가 %s의 더 새로운 버전을 쓰고 있으면 게임을 시작할 때 대화창에 한 줄로 알립니다. 이를 위해 Don 애드온들은 버전 번호를 길드와 파티에 보이지 않게 전합니다. 끄기: 알림 없음." },
+      ptBR = { [MSG] = "A versão %s foi lançada, você tem a %s. Atualize o addon onde você o obteve.",
+        [OPT] = "Avisar quando houver uma versão mais recente",
+        [TIP] = "Ligado: ao iniciar o jogo, uma linha no chat quando outro jogador tem uma versão mais recente do %s. Para isso os addons Don informam seus números de versão à sua guilda e ao seu grupo, sem aparecer. Desligado: sem aviso." },
+      ruRU = { [MSG] = "Вышла версия %s, у вас %s. Обновите аддон там, где вы его получили.",
+        [OPT] = "Сообщать о выходе новой версии",
+        [TIP] = "Вкл.: при запуске игры одна строка в чате, если у другого игрока более новая версия %s. Для этого аддоны Don незаметно сообщают номера своих версий вашей гильдии и группе. Выкл.: без сообщения." },
+      zhTW = { [MSG] = "版本 %s 已推出，你的版本是 %s。請到取得插件的地方更新。",
+        [OPT] = "有新版本時提示",
+        [TIP] = "開啟：其他玩家有較新版本的 %s 時，進入遊戲時在聊天視窗顯示一行提示。為此 Don 插件會把版本號碼以看不見的方式告訴你的公會和隊伍。關閉：不提示。" },
+      zhCN = { [MSG] = "版本 %s 已发布，你的版本是 %s。请到获取插件的地方更新。",
+        [OPT] = "有新版本时提示",
+        [TIP] = "开启：其他玩家有较新版本的 %s 时，进入游戏时在聊天窗口显示一行提示。为此 Don 插件会把版本号以看不见的方式告诉你的公会和队伍。关闭：不提示。" },
+    }
+    V.MSG, V.OPT, V.TIP = MSG, OPT, TIP
+    function V.Word(text)
+      local loc = type(GetLocale) == "function" and GetLocale() or nil
+      local t = type(loc) == "string" and WORDS[loc]
+      return t and t[text] or text
+    end
+
+    local function Now() return type(GetTime) == "function" and (tonumber(GetTime()) or 0) or 0 end
+    local function Secret(v)
+      if type(issecretvalue) ~= "function" then return false end
+      local ok, s = pcall(issecretvalue, v)
+      return not ok or s == true
+    end
+    local function Yes(fn, ...)
+      if type(fn) ~= "function" then return false end
+      local ok, v = pcall(fn, ...)
+      return ok and v == true and not Secret(v)
+    end
+
+    -- "1.13.5" (or "1.13") as a number to compare, nil for anything else
+    function V.Parse(v)
+      if type(v) ~= "string" or #v > 14 then return nil end
+      local a, b, c = v:match("^(%d%d?%d?)%.(%d%d?%d?)%.(%d%d?%d?%d?)$")
+      if not a then a, b = v:match("^(%d%d?%d?)%.(%d%d?%d?)$") c = "0" end
+      if not a then return nil end
+      return tonumber(a) * 1e7 + tonumber(b) * 1e4 + tonumber(c)
+    end
+    local Parse = V.Parse
+
+    -- the version in the addon's toc, nil when it has none that can be compared
+    function V.Mine(name)
+      local get = (type(C_AddOns) == "table" and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+      if type(get) ~= "function" then return nil end
+      local ok, v = pcall(get, name, "Version")
+      if not ok or type(v) ~= "string" or Secret(v) or not Parse(v) then return nil end
+      return v
+    end
+
+    function V:Register(name, getDB, say)
+      if type(name) ~= "string" or not name:match("^[%w_]+$") or type(getDB) ~= "function" then return end
+      if not self.addons[name] then self.order[#self.order + 1] = name end
+      self.addons[name] = { db = getDB, say = say }
+    end
+    -- a chat channel all players of an addon share: fn() gives its id (number) or nil
+    function V:AddChannel(fn)
+      if type(fn) == "function" then self.channels[#self.channels + 1] = fn end
+    end
+
+    local function DBOf(a)
+      local ok, t = pcall(a.db)
+      return ok and type(t) == "table" and t or nil
+    end
+
+    -- another player has `version` of `name`: "newer" (kept), "older", "same", or nil (not ours, or no number)
+    function V:Heard(name, version)
+      local a = self.addons[name]
+      local mine, n = a and Parse(V.Mine(name)), Parse(version)
+      if not (mine and n) then return nil end
+      if n == mine then return "same" end
+      if n < mine then return "older" end
+      local db = DBOf(a)
+      if db and n > (Parse(db.versionSeen) or 0) then db.versionSeen = version end
+      return "newer"
+    end
+
+    function V:Line()
+      local s = HEAD
+      for _, name in ipairs(self.order) do
+        local v = V.Mine(name)
+        if v and #s + #name + #v + 2 <= MAXLEN then s = s .. " " .. name .. "=" .. v end
+      end
+      return s ~= HEAD and s or nil
+    end
+
+    local function Raw(line, chat, target)
+      local fn = type(C_ChatInfo) == "table" and C_ChatInfo.SendAddonMessage or SendAddonMessage
+      if type(fn) ~= "function" then return false end
+      local ok = pcall(fn, PREFIX, line, chat, target)
+      return ok
+    end
+
+    -- the chats to tell right now: { key, chat, target }
+    function V:Chats()
+      local list = {}
+      if Yes(IsInGuild) then list[#list + 1] = { "GUILD", "GUILD" } end
+      if Yes(IsInGroup) then
+        local chat = Yes(IsInRaid) and "RAID" or "PARTY"
+        list[#list + 1] = { chat, chat }
+      end
+      for _, fn in ipairs(self.channels) do
+        local ok, id = pcall(fn)
+        id = ok and tonumber(id) or nil
+        if id and id > 0 then list[#list + 1] = { "CHANNEL", "CHANNEL", tostring(id) } end
+      end
+      return list
+    end
+
+    -- tells the versions; only = a chat key to tell alone, fresh = only chats that heard nothing from us yet
+    function V:Broadcast(only, fresh)
+      local line, now, n, told = self:Line(), Now(), 0, {}
+      if not line then return 0 end
+      for _, c in ipairs(self:Chats()) do
+        local key = c[1]
+        local last = self.sent[key]
+        if (not only or only == key) and not (fresh and last) and (not last or now - last >= GAP) then
+          if Raw(line, c[2], c[3]) then n = n + 1 told[key] = true end
+        end
+      end
+      for key in pairs(told) do self.sent[key] = now end
+      return n
+    end
+
+    local function After(sec, fn)
+      if type(C_Timer) == "table" and type(C_Timer.After) == "function" then C_Timer.After(sec, fn) else fn() end
+    end
+
+    -- a line of another player; key = the chat it came through
+    function V:Take(msg, key)
+      if type(msg) ~= "string" or Secret(msg) or #msg > 255 or msg:sub(1, #HEAD + 1) ~= HEAD .. " " then return end
+      if type(key) ~= "string" or Secret(key) then key = "?" end
+      local older, common, n = false, 0, 0
+      for name, ver in msg:gmatch("([%w_]+)=([%d%.]+)") do
+        n = n + 1
+        if n > 40 then break end
+        local r = self:Heard(name, ver)
+        if r then common = common + 1 end
+        if r == "older" then older = true end
+      end
+      if common == 0 then return end
+      if not older then self.good[key] = Now() return end
+      -- they are behind: answer once, unless somebody else does first
+      if self.pending[key] or (self.sent[key] and Now() - self.sent[key] < GAP * 2) then return end
+      self.pending[key] = true
+      local asked = Now()
+      local wait = key == "CHANNEL" and 5 + math.random() * 20 or 2 + math.random() * 6
+      After(wait, function()
+        self.pending[key] = nil
+        if (self.good[key] or -1) >= asked then return end
+        self.sent[key] = nil
+        self:Broadcast(key)
+      end)
+    end
+
+    -- the note at the start of the game: one line per addon that is behind; a version caught up with is forgotten
+    function V:Note()
+      local n = 0
+      for _, name in ipairs(self.order) do
+        local a = self.addons[name]
+        local db, mine = DBOf(a), V.Mine(name)
+        if db and mine then
+          if db.versionNote == nil then db.versionNote = true end
+          local seen = Parse(db.versionSeen)
+          if db.versionSeen ~= nil and not (seen and seen > Parse(mine)) then
+            db.versionSeen = nil
+          elseif seen and db.versionNote ~= false and not a.told then
+            a.told = true
+            n = n + 1
+            local text = V.Word(MSG):format(db.versionSeen, mine)
+            if type(a.say) == "function" then pcall(a.say, text)
+            elseif type(print) == "function" then print(name .. ": " .. text) end
+          end
+        end
+      end
+      return n
+    end
+
+    function V:Start()
+      if self.started then return end
+      self.started = true
+      local reg = type(C_ChatInfo) == "table" and C_ChatInfo.RegisterAddonMessagePrefix or RegisterAddonMessagePrefix
+      if type(reg) == "function" then pcall(reg, PREFIX) end
+      After(START, function() self:Note() self:Broadcast() end)
+      After(LATE, function() self:Broadcast(nil, true) end) -- a channel that was joined late
+    end
+
+    if type(CreateFrame) == "function" then
+      local f = V.frame or CreateFrame("Frame")
+      V.frame = f
+      if type(f.RegisterEvent) == "function" then
+        pcall(f.RegisterEvent, f, "PLAYER_LOGIN")
+        pcall(f.RegisterEvent, f, "CHAT_MSG_ADDON")
+        pcall(f.RegisterEvent, f, "GROUP_JOINED")
+        f:SetScript("OnEvent", function(_, event, prefix, msg, chat)
+          if event == "PLAYER_LOGIN" then
+            V:Start()
+          elseif event == "GROUP_JOINED" then
+            if V.started then After(5, function() V:Broadcast(Yes(IsInRaid) and "RAID" or "PARTY") end) end
+          elseif event == "CHAT_MSG_ADDON" then
+            if type(prefix) == "string" and not Secret(prefix) and prefix == PREFIX then pcall(V.Take, V, msg, chat) end
+          end
+        end)
+        if Yes(IsLoggedIn) then V:Start() end
+      end
+    end
+  end
+end
+
+local M = LibStub("DonCore-1.0"):NewModule("Settings", 9)
 if not M then return end
 local Core = LibStub("DonCore-1.0")
+
+-- (minor 9, 01.01.2027, Daniel: "kurze chat notiz beim spielstart, wenn die version nicht aktuell ist") Attach registers
+-- the addon with the Version module above (its options table: ns.VersionDB() if the addon has one, else ns.db; its
+-- words go through ns.Print) and gives ns.VersionOption(o): the one switch "Note when a newer version is out" on
+-- db.versionNote, the same words in every Don addon and in the game's languages. o = { addon = display name, parent }.
 
 -- (minor 8, 06.12.2026, Geardon "Stat weights": Options minor 10 knows kind = "number", a box to type the number in)
 -- the game's settings have no such box: an item of kind "number" shows there as a slider (min, max, step; without a
@@ -213,6 +472,7 @@ function M:Attach(addonName, ns)
       kind = "dropdown"
     end
     local default = Default(item.key)
+    if default == nil then default = item.default end -- (minor 9) an item of DonCore brings its own default (the version note)
     local db = DB()
     if db[item.key] == nil and default ~= nil then db[item.key] = default end -- (minor 4) a value never saved: its default
     local setting = Settings.RegisterAddOnSetting(category, Var(item.key), item.key, db,
@@ -382,6 +642,28 @@ function M:Attach(addonName, ns)
       name = o.name or M.LookWord(LOOK), tip = tip,
       options = function() return { { false, M.LookWord(LOOK_DON) }, { true, M.LookWord(LOOK_BLIZZ) } } end,
       onChange = o.onChange }
+  end
+
+  -- (minor 9) the note about a newer version (module "Version" at the head of the file)
+  local Ver = Core:Get("Version", 1)
+  local function VersionDB()
+    local t = type(ns.VersionDB) == "function" and ns.VersionDB() or nil
+    if type(t) ~= "table" then t = ns.db end
+    return t
+  end
+  if Ver then
+    Ver:Register(addonName, VersionDB, function(text)
+      if type(ns.Print) == "function" then ns.Print(text) elseif type(print) == "function" then print(addonName .. ": " .. text) end
+    end)
+  end
+  function ns.VersionOption(o)
+    o = type(o) == "table" and o or {}
+    local W = Ver and Ver.Word or function(t) return t end
+    local ok, t = pcall(VersionDB)
+    if ok and type(t) == "table" and t[o.key or "versionNote"] == nil then t[o.key or "versionNote"] = true end -- on until switched off
+    return { key = o.key or "versionNote", parent = o.parent, donCommon = true, default = true,
+      name = o.name or W(Ver and Ver.OPT or "Note when a newer version is out"),
+      tip = o.tip or (Ver and W(Ver.TIP):format(o.addon or addonName) or nil) }
   end
 
   -- Two clicks within 5 seconds for dangerous tools (no Blizzard popups).
